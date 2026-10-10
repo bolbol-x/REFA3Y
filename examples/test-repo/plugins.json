@@ -1,0 +1,8 @@
+[
+ {"name":"Local Test (scraper)","internalName":"localtest","url":"http://localhost:9099/localtest.js","language":"ar","tvTypes":["Movie","TvSeries"],"version":3,"description":"Scrapes a local page"},
+ {"name":"Broken (throws)","internalName":"broken","url":"http://localhost:9099/broken.js","language":"en","tvTypes":["Movie"]},
+ {"name":"Hangs forever","internalName":"hang","fileUrl":"http://localhost:9099/hang.js","language":"en","tvTypes":["Movie"]},
+ {"name":"No register","internalName":"noreg","downloadUrl":"http://localhost:9099/noreg.js","language":"hi","tvTypes":["Anime"]},
+ {"name":"Syntax error","internalName":"syntax","url":"syntax.js","language":"en","tvTypes":["Movie"]},
+ {"name":"Android only","internalName":"apk","url":"http://localhost:9099/Android.cs3","language":"en","tvTypes":["Movie"]}
+]
