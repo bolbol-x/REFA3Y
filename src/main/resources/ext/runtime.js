@@ -1,5 +1,5 @@
 // CloudStreamPC runtime shim - evaluated in every extension's private QuickJS engine BEFORE the extension code.
-// Bridges (provided by the JVM): __httpSync, __htmlParse, __htmlQuery, __log, __sleep
+// Bridges (provided by the JVM): __httpSync, __httpMulti, __htmlParse, __htmlQuery, __log, __sleep
 (function (g) {
   'use strict';
   var registry = [];
@@ -67,6 +67,16 @@
     return j;
   }
 
+  /** Fetch several JSON URLs in parallel. Returns an array (same order): parsed JSON, or null where a request failed. */
+  function getJsonAll(urls, opts) {
+    var o = JSON.stringify({ timeout: (opts && opts.timeout) || 0, headers: (opts && opts.headers) || {} });
+    var rs = JSON.parse(__httpMulti(JSON.stringify(urls.map(String)), o));
+    return rs.map(function (r) {
+      if (!r || r.error || r.code < 200 || r.code > 299) return null;
+      try { return JSON.parse(r.body); } catch (e) { return null; }
+    });
+  }
+
   // ---------- html (Jsoup-backed) ----------
   function parseHtml(html, baseUrl) {
     html = String(html == null ? '' : html);
@@ -110,7 +120,7 @@
       registry.push(def);
       return def;
     },
-    http: http, getJson: getJson, parseHtml: parseHtml, log: log, sleep: sleep
+    http: http, getJson: getJson, getJsonAll: getJsonAll, parseHtml: parseHtml, log: log, sleep: sleep
   };
   g.cloudstream = cloudstream;
 
@@ -162,12 +172,12 @@
     var arg = argJson ? JSON.parse(argJson) : {};
     var res;
     if (method === 'main') {
-      var mp = typeof d.getMainPage === 'function' ? d.getMainPage(arg.page || 1) : d.mainPage;
+      var mp = typeof d.getMainPage === 'function' ? d.getMainPage(arg.page || 1, arg.filter || 'all') : d.mainPage;
       if (typeof mp === 'function') mp = mp.call(d);
       res = await mp;
     } else if (method === 'search') {
       if (typeof d.search !== 'function') throw new Error('This extension has no search()');
-      res = await d.search(arg.query, arg.page || 1);
+      res = await d.search(arg.query, arg.page || 1, arg.filter || 'all');
     } else if (method === 'load') {
       if (typeof d.load !== 'function') throw new Error('This extension has no load()');
       res = await d.load(arg.url);

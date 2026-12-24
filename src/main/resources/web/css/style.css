@@ -66,13 +66,13 @@ input:focus{border-color:var(--accent);outline:none}
 .details{display:grid;grid-template-columns:260px 1fr;gap:24px}
 .details .poster{aspect-ratio:2/3;width:100%;cursor:default}
 .badge{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg3);border:1px solid var(--line);color:var(--dim);margin-right:6px;vertical-align:middle}
-.badge.good{color:var(--good);border-color:rgba(52,211,153,.4)} .badge.blue{color:var(--accent);border-color:rgba(109,140,255,.4)} .badge.bad{color:var(--bad);border-color:rgba(248,113,113,.4)}
+.badge.good{color:var(--good);border-color:rgba(52,211,153,.4)} .badge.blue{color:var(--accent);border-color:rgba(109,140,255,.4)} .badge.warn{color:#fbbf24;border-color:rgba(251,191,36,.4)} .badge.bad{color:var(--bad);border-color:rgba(248,113,113,.4)}
 .eps{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .ep{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:10px 14px;background:var(--bg2);border-radius:10px}
 .ep .n{min-width:46px;color:var(--accent);font-weight:700}
 .ep .play{margin-left:auto;color:var(--dim)}
 
-.player-wrap{max-width:1100px;margin:0 auto}
+.player-wrap{max-width:1280px;margin:0 auto}
 video{width:100%;max-height:72vh;background:#000;border-radius:var(--r);display:block}
 .playerr{margin-top:10px;color:var(--bad);min-height:1.4em}
 
@@ -105,6 +105,23 @@ video{width:100%;max-height:72vh;background:#000;border-radius:var(--r);display:
 .modal{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(94vw,380px)}
 .modal input{width:100%;margin:10px 0}
 
+.msg.warn{color:#fbbf24}
+.errfab{position:fixed;right:14px;bottom:14px;z-index:150;background:#7f1d1d;border:1px solid #ef4444;color:#fff;border-radius:999px;padding:7px 13px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+.errbg{z-index:300;align-items:start;overflow:auto}
+.errmodal{width:min(96vw,720px);margin-top:4vh;border-color:#7f1d1d}
+.errhead{display:flex;justify-content:space-between;align-items:center;gap:10px} .errhead h2{margin:0;font-size:1.2rem}
+.errhead .x{padding:4px 10px}
+.errlist{max-height:44vh;overflow:auto;margin:8px 0}
+.erritem{background:#151925;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+.erritem summary{cursor:pointer;overflow-wrap:anywhere}
+.errhint{margin:8px 0;padding:8px 10px;background:#1f2a1f;border-left:3px solid var(--good);border-radius:6px;font-size:.92rem}
+.errtbl{width:100%;font-size:.85rem;border-collapse:collapse;margin-top:6px} .errtbl th{text-align:left;color:var(--dim);padding:2px 10px 2px 0;vertical-align:top;white-space:nowrap} .errtbl td{overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace}
+.errstack{font-size:.75rem;overflow:auto;background:#0b0e16;padding:8px;border-radius:6px;max-height:140px}
+.errta{width:100%;font-family:ui-monospace,Consolas,monospace;font-size:.75rem;background:#0b0e16;color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
+.badge.red{background:#7f1d1d;color:#fecaca}
+.pbar{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.55)} .pbar i{display:block;height:100%;background:var(--accent)}
+.cwx{position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;padding:0;border-radius:50%;background:rgba(0,0,0,.7);border:1px solid var(--line);color:#fff;cursor:pointer;line-height:1}
+.cwx:hover{background:#7f1d1d}
 @media (max-width:720px){
   main{padding:12px}
   .details{grid-template-columns:1fr}
@@ -114,3 +131,16 @@ video{width:100%;max-height:72vh;background:#000;border-radius:var(--r);display:
   .topbar{gap:8px;padding:8px 10px} nav a{padding:5px 9px;font-size:.9rem}
 }
 @media (min-width:1600px){ body{font-size:17px} .hrow .card{flex-basis:180px} }
+
+/* episode rows with progress */
+.ep{position:relative;overflow:hidden}
+.ep .epname{display:flex;flex-direction:column;min-width:0;gap:2px}
+.ep .epst{font-size:.78rem;color:var(--dim)}
+.ep.partial .epst{color:var(--accent)}
+.ep.done{opacity:.72}
+.ep.done .n{color:var(--good,#4ade80)}
+.ep .epbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.08)}
+.ep .epbar i{display:block;height:100%;background:var(--accent)}
+.ep.done .epbar i{background:var(--good,#4ade80)}
+.chips.seasons{margin:14px 0 4px}
+.chips.seasons{margin-bottom:14px}

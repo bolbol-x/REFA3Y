@@ -1,90 +1,56 @@
 package com.cloudstreampc
 
-import com.cloudstreampc.db.Db
-import com.cloudstreampc.db.ExtEntry
-import com.cloudstreampc.ext.ExtensionManager
 import com.cloudstreampc.net.Mdns
 import com.cloudstreampc.net.Net
-import com.cloudstreampc.repo.RepositoryManager
+import com.cloudstreampc.server.Admin
+import com.cloudstreampc.server.Jellyfin
 import com.cloudstreampc.server.ServerInfo
-import com.cloudstreampc.server.module
 import com.cloudstreampc.tray.Tray
 import com.cloudstreampc.util.Utils
-import io.ktor.server.engine.*
-import io.ktor.server.netty.*
 import org.slf4j.LoggerFactory
-import java.net.BindException
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 private val log = LoggerFactory.getLogger("main")
-private val stopping = AtomicBoolean(false)
 private val latch = CountDownLatch(1)
-private var server: NettyApplicationEngine? = null
 
 private fun shutdown() {
-    if (!stopping.compareAndSet(false, true)) return
-    log.info("Shutting down CloudStreamPC...")
     runCatching { Tray.remove() }
-    runCatching { Mdns.stop() }
-    runCatching { ExtensionManager.shutdown() }
-    runCatching { server?.stop(300, 1500) }
-    runCatching { Net.close() }
+    Boot.stop()
     latch.countDown()
 }
 
 fun main() {
+    Thread.setDefaultUncaughtExceptionHandler { t, e -> log.error("Uncaught exception in thread '${t.name}'", e) }
     val port = System.getenv("CSPC_PORT")?.toIntOrNull() ?: 8787
+    val jfPort = System.getenv("CSPC_JF_PORT")?.toIntOrNull() ?: 8096
     println("=== ${Utils.APP_NAME} ${Utils.VERSION} ===")
     println("Data folder: ${Utils.dataDir.absolutePath}")
 
-    // 1) DB, seed repos, seed built-in demo
-    Db.init()
-    RepositoryManager.seedIfEmpty()
-    Db.seedBuiltin(
-        ExtEntry(
-            "demo", "Demo (built-in)", "builtin:demo.provider.js", "en", "Movie,TvSeries", "Movie,TvSeries", null,
-            "Open-license sample videos. Use it to check that everything works.", "1.0"
-        )
-    )
-
-    // 2) Server
-    val ip = Net.localIPv4()
-    ServerInfo.ip = ip; ServerInfo.port = port
-    val srv = embeddedServer(Netty, port = port, host = "0.0.0.0") { module() }
-    try {
-        srv.start(wait = false)
-    } catch (t: Throwable) {
-        val inUse = t is BindException || t.cause is BindException || (t.message ?: "").contains("in use", true)
-        System.err.println(if (inUse) "ERROR: port $port is already in use. Close the other CloudStreamPC or set CSPC_PORT=8788 and retry."
-        else "ERROR: could not start the server: ${t.message}")
+    // started a second time while REFA3Y is running: only show the control panel of the running one
+    if (runCatching { java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", port), 400); true } }.getOrDefault(false)) {
+        Tray.openPanel("http://127.0.0.1:$port"); Thread.sleep(1500); exitProcess(0)
+    }
+    val err = Boot.start(port, jfPort)
+    if (err != null) {
+        System.err.println("ERROR: $err")
+        // REFA3Y is already running (the exe was started a second time): just show its control panel
+        if (err.contains("already in use")) { Tray.openPanel("http://127.0.0.1:$port"); Thread.sleep(1500); exitProcess(0) }
         exitProcess(1)
     }
-    server = srv
+    val ip = ServerInfo.ip
+    println("  Jellyfin apps (TV):  " + Jellyfin.lanAddresses().joinToString("   ") { "http://" + it.substringBefore('|') + ":" + Jellyfin.port })
     println()
     println("  CloudStreamPC is running!")
     println("  On this PC:        ${ServerInfo.localUrl}")
     println("  On your network:   ${ServerInfo.lanUrl}   <- open this on phones / TVs / tablets")
+    println("  Or by PC name:     ${ServerInfo.hostUrl}   <- easier to remember (needs mDNS support on the device)")
     println()
-
-    // 3) mDNS (best-effort) + tray
-    Mdns.start(ip, port)
     Tray.install(ServerInfo.localUrl, ServerInfo.lanUrl, ip) { shutdown(); exitProcess(0) }
-
-    // 4) background refresh of all repos (non-blocking)
-    Thread({
-        Thread.sleep(1000)
-        runCatching {
-            kotlinx.coroutines.runBlocking {
-                val r = RepositoryManager.refreshAll()
-                log.info("Repo refresh done: ${r.count { it.ok }}/${r.size} repositories OK")
-            }
-        }.onFailure { log.warn("Background refresh failed: ${it.message}") }
-    }, "repo-refresh").apply { isDaemon = true }.start()
+    Admin.onQuit = { shutdown(); exitProcess(0) }
+    if (System.getenv("CSPC_NO_PANEL") == null && com.cloudstreampc.db.Db.getSetting("panelOnStart") != "off") Tray.openPanel(ServerInfo.localUrl)
 
     Runtime.getRuntime().addShutdownHook(Thread { shutdown() })
-    // 5) stay alive
     latch.await()
     exitProcess(0)
 }

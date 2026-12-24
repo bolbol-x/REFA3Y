@@ -19,7 +19,8 @@
  *   search(query,page) -> [ {name, url, type, poster, year} ]
  *   load(url)          -> { title, description, poster, year, type,
  *                           episodes:[ {name, data, episode, season, poster} ] }     (movie = one episode)
- *   loadLinks(data)    -> [ {url, quality, headers:{Referer:"..."}} ]                (playable streams)
+ *   loadLinks(data)    -> [ {url, quality, headers:{Referer:"..."}, proxy:true} ]   (playable streams)
+ *        `proxy:true` makes the PC fetch the stream for the viewer (also automatic when headers are set or for .m3u8)
  * Field names are forgiving: title/name, url/link, poster/posterUrl/image are all accepted.
  * `data` can be any string (or JSON-able value) - it is simply handed back to loadLinks().
  */
@@ -50,7 +51,7 @@
       desc: 'A lonely young woman searches for the baby dragon she befriended. Blender Foundation, CC-BY.' },
     { id: 'ed', name: 'Elephants Dream', year: 2006, src: A + 'ElephantsDream/ed_1024_512kb.mp4', c: ['#4527a0', '#9575cd'],
       desc: 'Two strange characters explore a capricious and seemingly infinite machine. The first open movie. CC-BY.' },
-    { id: 'tos', name: 'Tears of Steel', year: 2012, src: 'https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov', c: ['#006064', '#4dd0e1'],
+    { id: 'tos', name: 'Tears of Steel', year: 2012, src: A + 'Tears-of-Steel/tears_of_steel_720p.mp4', c: ['#006064', '#4dd0e1'],
       desc: 'A group of warriors and scientists try to save the world from killer robots. Blender Foundation, CC-BY.' },
     { id: 'hls', name: 'Apple bipbop (HLS test stream)', year: 2016,
       src: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8',
@@ -123,10 +124,10 @@
       data = String(data);
       if (data.indexOf('demo-movie:') === 0) {
         var m = find(data.slice(11));
-        return [{ url: m.src, quality: m.src.indexOf('.m3u8') > 0 ? 'Auto (HLS)' : '720p' }];
+        return [{ url: m.src, quality: m.src.indexOf('.m3u8') > 0 ? 'Auto (HLS)' : 'SD', proxy: true }];
       }
       if (data.indexOf('demo-ep:') === 0) {
-        return [{ url: SERIES.episodes[parseInt(data.slice(8), 10)].src, quality: '720p' }];
+        return [{ url: SERIES.episodes[parseInt(data.slice(8), 10)].src, quality: '360p', proxy: true }];
       }
       throw new Error('Unknown data: ' + data);
     }

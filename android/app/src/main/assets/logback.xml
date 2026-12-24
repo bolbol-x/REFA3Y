@@ -1,0 +1,20 @@
+<configuration>
+  <appender name="LOGCAT" class="ch.qos.logback.classic.android.LogcatAppender">
+    <encoder><pattern>%logger{20} - %msg%n</pattern></encoder>
+  </appender>
+  <!-- <files>/logs/refa3y.log - the app's "Share log" button reads this -->
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${DATA_DIR}/logs/refa3y.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+      <fileNamePattern>${DATA_DIR}/logs/refa3y.%i.log</fileNamePattern>
+      <minIndex>1</minIndex><maxIndex>2</maxIndex>
+    </rollingPolicy>
+    <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy"><maxFileSize>1MB</maxFileSize></triggeringPolicy>
+    <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{25} - %msg%n</pattern></encoder>
+  </appender>
+  <logger name="io.netty" level="WARN"/>
+  <logger name="io.ktor" level="WARN"/>
+  <logger name="Exposed" level="WARN"/>
+  <logger name="javax.jmdns" level="ERROR"/>
+  <root level="INFO"><appender-ref ref="LOGCAT"/><appender-ref ref="FILE"/></root>
+</configuration>

@@ -5,3 +5,6 @@ out/
 *.iml
 .kotlin/
 *.log
+tools/wiki_cache.json
+tools/__pycache__/
+webos/out/

@@ -2,9 +2,19 @@
   <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
     <encoder><pattern>%d{HH:mm:ss} %-5level %logger{20} - %msg%n</pattern></encoder>
   </appender>
+  <!-- A log file survives a closed console window: <data folder>\logs\cloudstreampc.log (on Windows %APPDATA%\CloudStreamPC\logs) -->
+  <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>${CSPC_DATA:-${APPDATA:-${user.home}}/CloudStreamPC}/logs/cloudstreampc.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+      <fileNamePattern>${CSPC_DATA:-${APPDATA:-${user.home}}/CloudStreamPC}/logs/cloudstreampc.%i.log</fileNamePattern>
+      <minIndex>1</minIndex><maxIndex>3</maxIndex>
+    </rollingPolicy>
+    <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy"><maxFileSize>2MB</maxFileSize></triggeringPolicy>
+    <encoder><pattern>%d{yyyy-MM-dd HH:mm:ss} %-5level [%thread] %logger{25} - %msg%n</pattern></encoder>
+  </appender>
   <logger name="io.netty" level="WARN"/>
   <logger name="io.ktor" level="WARN"/>
   <logger name="Exposed" level="WARN"/>
   <logger name="javax.jmdns" level="ERROR"/>
-  <root level="INFO"><appender-ref ref="STDOUT"/></root>
+  <root level="INFO"><appender-ref ref="STDOUT"/><appender-ref ref="FILE"/></root>
 </configuration>

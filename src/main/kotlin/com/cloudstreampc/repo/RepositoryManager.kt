@@ -13,7 +13,7 @@ import java.net.URI
 import java.util.concurrent.ConcurrentHashMap
 
 data class ParsedRepo(val name: String?, val entries: List<ExtEntry>)
-data class RefreshResult(val repoId: Int, val name: String, val ok: Boolean, val count: Int = 0, val jsCount: Int = 0, val error: String? = null)
+data class RefreshResult(val repoId: Int, val name: String, val ok: Boolean, val count: Int = 0, val jsCount: Int = 0, val error: String? = null, val dexCount: Int = 0)
 
 object RepositoryManager {
     private val log = LoggerFactory.getLogger("repos")
@@ -22,19 +22,56 @@ object RepositoryManager {
 
     /** First one is mandatory; order matters. */
     val SEED_URLS = listOf(
-        "https://raw.githubusercontent.com/3rby22/3rby-repo/main/repo.json",
         "https://raw.githubusercontent.com/recloudstream/cloudstream-extensions/master/repo.json",
         "https://raw.githubusercontent.com/Consu93/Cloudstream-Extensions/master/repo.json",
         "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/repo.json",
         "https://raw.githubusercontent.com/likdev256/cloudstream-extensions/master/repo.json"
     )
 
+    /** The official CloudStream repo moved here (the old cloudstream-extensions URL is gone). Added once, never re-added if removed. */
+    const val OFFICIAL_URL = "https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json"
+
+    /** Added once after the official repo: phisher98's repo (UHDmoviesProvider ...). */
+    const val PHISHER_URL = "https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/plugins.json"
+    /** Switched on automatically the first time they appear, so movies have sources out of the box. */
+    private val AUTO_ENABLE = listOf("UHDmoviesProvider")
+
+    fun ensureExtraDefaults() {
+        if (Db.getSetting("seededOfficial") != "1") {
+            Db.setSetting("seededOfficial", "1")
+            if (Db.repoByUrl(OFFICIAL_URL) == null) Db.addRepo("recloudstream/extensions (official)", OFFICIAL_URL)
+        }
+        if (Db.getSetting("seededSources1") != "1") {
+            Db.setSetting("seededSources1", "1")
+            val have = Db.repos().map { it.url.lowercase() }
+            if (have.none { "phisher98/cloudstream-extensions-phisher" in it }) Db.addRepo("phisher98/cloudstream-extensions-phisher", PHISHER_URL)
+        }
+    }
+
+    /** One-time: after the repositories are read, turn on UHDmoviesProvider. Retried at next start until both exist. */
+    fun enableDefaultSources() {
+        if (Db.getSetting("autoEnabled1") == "1") return
+        val all = Db.extensions()
+        var found = 0
+        for (n in AUTO_ENABLE) {
+            val rows = all.filter { it.internalName.equals(n, true) && it.runnable }
+            if (rows.isEmpty()) continue
+            found++
+            rows.forEach { if (!it.enabled) { Db.setExtensionEnabled(it.id, true); ExtensionManager.drop(it.id); ExtensionManager.warmUp(it.id) } }
+        }
+        if (found == AUTO_ENABLE.size) Db.setSetting("autoEnabled1", "1")
+        log.info("Default sources switched on: $found of ${AUTO_ENABLE.size}")
+    }
+
     fun lastError(id: Int): String? = lastErrors[id]
 
     fun seedIfEmpty() {
-        if (Db.repoCount() > 0) return
-        SEED_URLS.forEach { Db.addRepo(nameFromUrl(it), it) }
-        log.info("Seeded ${SEED_URLS.size} default repositories")
+        if (Db.repoCount() == 0 && Db.getSetting("seeded") != "1") {
+            SEED_URLS.forEach { Db.addRepo(nameFromUrl(it), it) }
+            log.info("Seeded ${SEED_URLS.size} default repositories")
+        }
+        Db.setSetting("seeded", "1")
+        ensureExtraDefaults()
     }
 
     fun nameFromUrl(url: String): String = runCatching {
@@ -63,7 +100,7 @@ object RepositoryManager {
         )
     }
 
-    private fun entriesOf(arr: JsonArray, base: String) = arr.mapNotNull { (it as? JsonObject)?.let { o -> entry(o, base) } }
+    private fun entriesOf(arr: JsonArray, base: String) = arr.mapNotNull { (it as? JsonObject)?.let { o -> entry(o, base) } }.filterNot { isArabicEntry(it.language, it.name, it.url) }
 
     /** Supports repo.json (pluginLists), {extensions|plugins:[..]} and bare arrays. */
     private fun parseJson(text: String, url: String): JsonElement = try {
@@ -72,7 +109,28 @@ object RepositoryManager {
         throw IllegalStateException("That address did not return a JSON repository file ($url)")
     }
 
+    // ---------------- Arabic sources are not offered at all ----------------
+    private val arabicScript = Regex("[\\u0600-\\u06FF\\u0750-\\u077F]")
+    private val ARAB_REPO_HINTS = listOf("3rabi", "3arabi", "3rby", "arabi", "arabic", "arab-")
+    fun isArabicRepoUrl(url: String) = url.lowercase().let { u -> ARAB_REPO_HINTS.any { it in u } }
+    /** An extension that is Arabic: its language says so, its name is written in Arabic letters, or it comes from an Arabic repository. */
+    fun isArabicEntry(language: String, name: String, url: String) =
+        language.split(',', ' ', ';', '-', '_').any { it.trim().lowercase().let { l -> l == "ar" || l == "ara" || l == "arabic" } } || arabicScript.containsMatchIn(name) || isArabicRepoUrl(url)
+
+    /** Removes the Arabic repositories and every Arabic extension that is already stored. Runs at every start (cheap). */
+    fun purgeArabic() {
+        var repos = 0; var exts = 0
+        for (r in Db.repos()) if (isArabicRepoUrl(r.url)) { Db.removeRepo(r.id); repos++ }
+        val bad = Db.extensions().filter { !it.builtin && isArabicEntry(it.language, it.name, it.url) }
+        if (bad.isNotEmpty()) { Db.deleteExtensions(bad.map { it.id }); ExtensionManager.dropMany(bad.map { it.id }); exts = bad.size }
+        if (repos + exts > 0) { ExtensionManager.dropAll(); log.info("Arabic sources removed: $repos repositories, $exts extensions") }
+    }
+
+    /** Providers that list anime (the Anime tab). */
+    fun animeNames(): Set<String> = Db.enabledJsExtensions().filter { !it.builtin && (it.types + "," + it.tvTypes).lowercase().contains("anime") }.map { it.internalName }.toSet()
+
     fun fetchAndParse(url: String): ParsedRepo {
+        if (isArabicRepoUrl(url)) throw IllegalStateException("Arabic repositories are not supported in this build")
         val root = parseJson(Net.getText(url, 25_000), url)
         return when (root) {
             is JsonArray -> ParsedRepo(null, entriesOf(root, url))
@@ -115,8 +173,9 @@ object RepositoryManager {
             ExtensionManager.dropMany(removed)
             lastErrors.remove(repo.id)
             val js = parsed.entries.count { it.url.substringBefore('?').lowercase().endsWith(".js") }
-            log.info("Refreshed '${repo.name}': ${parsed.entries.size} entries, $js JavaScript")
-            RefreshResult(repo.id, repo.name, true, parsed.entries.size, js)
+            val dex = parsed.entries.count { it.url.substringBefore('?').lowercase().endsWith(".cs3") }
+            log.info("Refreshed '${repo.name}': ${parsed.entries.size} entries, $js JavaScript, $dex Android plugins (.cs3)")
+            RefreshResult(repo.id, repo.name, true, parsed.entries.size, js, dexCount = dex)
         } catch (t: Throwable) {
             val msg = Utils.friendly(t)
             lastErrors[repo.id] = msg

@@ -12,7 +12,7 @@ object Parsing {
         val o = el as? JsonObject ?: return null
         val url = o.firstStr("url", "link", "href", "id", "data") ?: return null
         val name = o.firstStr("name", "title", "label") ?: url
-        return Item(name, url, o.firstStr("type", "kind"), o.firstStr(*POSTER), o["year"].intOrNull())
+        return Item(name, url, o.firstStr("type", "kind"), o.firstStr(*POSTER), o["year"].intOrNull(), o.firstStr("lang", "language"))
     }
 
     fun items(el: JsonElement?): List<Item> = when (el) {
@@ -78,11 +78,24 @@ object Parsing {
             u?.let {
                 RawLink(
                     it, q, el.firstStr("name", "label", "title"),
-                    (el["headers"] as? JsonObject)?.mapNotNull { (k, v) -> v.str()?.let { s -> k to s } }?.toMap().orEmpty()
+                    (el["headers"] as? JsonObject)?.mapNotNull { (k, v) -> v.str()?.let { s -> k to s } }?.toMap().orEmpty(),
+                    (el["proxy"] as? JsonPrimitive)?.booleanOrNull ?: false,
+                    (el["hls"] as? JsonPrimitive)?.booleanOrNull ?: false
                 )
             }
         }
         else -> null
+    }
+
+    /** Captions an extension handed over next to its links: [{lang, url}] under "subtitles" / "subs" / "captions". */
+    fun subtitles(el: JsonElement?): List<RawSub> {
+        val arr = (el as? JsonObject)?.firstArr("subtitles", "subs", "captions") ?: return emptyList()
+        return arr.mapNotNull { s ->
+            val o = s as? JsonObject ?: return@mapNotNull null
+            val url = o.firstStr("url", "file", "src") ?: return@mapNotNull null
+            if (!url.startsWith("http")) return@mapNotNull null
+            RawSub(o.firstStr("lang", "language", "label", "name") ?: "", url)
+        }
     }
 
     fun links(el: JsonElement?): List<RawLink> = when (el) {

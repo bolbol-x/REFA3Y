@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REFA3Y - your own streaming server</title>
+<meta name="description" content="REFA3Y runs on your PC and streams movies and TV to your browser, phone and TV. Interactive demo, video walkthrough and downloads.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Ctext x='32' y='47' font-size='44' font-weight='900' text-anchor='middle' fill='%23e50914' font-family='Arial'%3ER%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0b0d;--panel:#16161a;--line:#2a2a30;--red:#e50914;--txt:#eee;--mut:#9a9aa3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 system-ui,"Segoe UI",Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+#side{position:fixed;inset:0 auto 0 0;width:226px;background:#0e0e11;border-right:1px solid var(--line);padding:18px 12px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;padding:6px 8px 18px;letter-spacing:.5px}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--red);display:grid;place-items:center;font:900 22px/1 Arial;color:#fff}
+#nav a{display:block;padding:10px 12px;border-radius:9px;color:#cfcfd6}
+#nav a:hover{background:#1a1a20}
+#nav a.on{background:#24151a;color:#fff;box-shadow:inset 3px 0 var(--red)}
+#nav hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+main{margin-left:226px;min-height:100vh;padding:28px 34px 40px;max-width:1180px}
+h1{font-size:30px;margin:6px 0 6px;line-height:1.2}h2{font-size:19px;margin:28px 0 10px}
+.lead{color:var(--mut);max-width:760px}
+.btn{display:inline-block;background:var(--red);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:700 15px system-ui;cursor:pointer;margin:4px 6px 4px 0}
+.btn.ghost{background:#222229;border:1px solid #363640}
+.btn:hover{filter:brightness(1.12)}
+.hero{background:radial-gradient(900px 380px at 15% 0%,#4a0b12,#0b0b0d 70%);border:1px solid var(--line);border-radius:18px;padding:34px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .15s,border-color .15s;display:block}
+.card:hover{transform:translateY(-3px);border-color:#4a4a55}
+.poster{aspect-ratio:2/3;background:linear-gradient(160deg,#2a0d12,#15151a);display:grid;place-items:center;position:relative;overflow:hidden}
+.poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.poster>span{font:900 44px/1 Arial;color:rgba(229,9,20,.45)}
+.m{padding:9px 10px}.m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m small{color:var(--mut)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin:12px 0}
+.feat b{font-size:15px}.feat p{margin:6px 0 0;font-size:14px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td code{word-break:break-all}
+.tag{font:700 11px system-ui;background:var(--red);color:#fff;border-radius:5px;padding:2px 6px;margin-left:6px;vertical-align:middle}
+.tag.s{background:#2b3b7a}.tag.n{background:#4a4a55}
+code{background:#0d0d10;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#ffb3b8;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid #3a3a44;border-radius:999px;padding:7px 13px;cursor:pointer;background:#131317;color:#ddd;font:14px system-ui}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.detail{display:grid;grid-template-columns:250px 1fr;gap:28px}
+@media(max-width:820px){.detail{grid-template-columns:1fr}}
+.player{background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line);margin-top:14px}
+.player video{width:100%;height:100%;display:block}
+.status{color:var(--mut);font-size:14px;margin-top:10px}
+.stage{position:relative;height:300px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(600px 260px at 50% 0%,#2a0d12,#0b0b0d 75%)}
+.dev{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px solid #34343d;border-radius:14px;background:#121216;transition:all .5s;text-align:center;padding:6px}
+.dev b{font-size:14px}.dev small{color:var(--mut);font-size:12px}
+.dev.on{border-color:var(--red);box-shadow:0 0 26px rgba(229,9,20,.35)}
+.pc{left:4%;top:86px;width:170px;height:118px}
+.phone{left:41%;top:22px;width:110px;height:156px}
+.tv{right:4%;top:86px;width:190px;height:118px}
+.link{position:absolute;left:26%;top:146px;width:14%;border-top:2px dashed #3b3b46}
+.link.live{border-color:#ff4b55}
+.link2{position:absolute;left:62%;top:146px;width:14%;border-top:2px dashed #3b3b46}
+.link2.live{border-color:#ff4b55}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#ff3b45;opacity:0;left:26%;top:140px}
+.dot.p{animation:fp 2.2s linear infinite}
+.dot.t{animation:ft 2.2s linear infinite}
+@keyframes fp{0%{left:26%;top:140px;opacity:1}100%{left:40%;top:80px;opacity:0}}
+@keyframes ft{0%{left:62%;top:140px;opacity:1}100%{left:76%;top:140px;opacity:0}}
+.cap{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-top:12px;min-height:96px}
+.cap b{color:#fff}.cap p{margin:6px 0 0;color:#cfcfd6}
+.dots{display:flex;gap:8px;margin:12px 0}.dots i{width:28px;height:4px;border-radius:3px;background:#33333c}.dots i.on{background:var(--red)}
+.in{width:100%;background:#0d0d10;border:1px solid #333;border-radius:10px;color:#fff;padding:10px;font:inherit;margin:6px 0 12px}
+label{display:block;color:var(--mut);font-size:13px}
+footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--line);padding-top:14px;max-width:760px}
+@media(max-width:820px){#side{position:static;width:auto;border-right:0;padding:12px}main{margin-left:0;padding:18px}}
+</style>
+</head>
+<body>
+<aside id="side">
+  <div class="brand"><span class="mark">R</span>REFA3Y</div>
+  <nav id="nav">
+    <a href="#/" data-r="home">Home</a>
+    <a href="#/movies" data-r="movies">Movies</a>
+    <a href="#/tv" data-r="tv">TV Shows</a>
+    <a href="#/watched" data-r="watched">Watched</a>
+    <hr>
+    <a href="#/demo" data-r="demo">Interactive demo</a>
+    <a href="#/video" data-r="video">Watch the video</a>
+    <a href="#/extensions" data-r="extensions">Extensions and repos</a>
+    <a href="#/about" data-r="about">What REFA3Y does</a>
+    <hr>
+    <a href="#/download" data-r="download">Download</a>
+    <a href="#/contact" data-r="contact">Message us</a>
+  </nav>
+</aside>
+<main id="view"></main>
+<script>
+var DEMO='https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4';
+var D=[
+{t:'Iron Man',y:2008,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/0/02/Iron_Man_%282008_film%29_poster.jpg'},
+{t:'Thor',y:2011,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/9/95/Thor_%28film%29_poster.jpg'},
+{t:'The Avengers',y:2012,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/8/8a/The_Avengers_%282012_film%29_poster.jpg'},
+{t:'Spider-Man: Homecoming',y:2017,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/f/f9/Spider-Man_Homecoming_poster.jpg'},
+{t:'Black Panther',y:2018,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/d/d6/Black_Panther_%28film%29_poster.jpg'},
+{t:'Doctor Strange',y:2016,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/a/a1/Doctor_Strange_%282016_film%29_poster.jpg'},
+{t:'Deadpool',y:2016,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/2/23/Deadpool_%282016_poster%29.png'},
+{t:'Spider-Man: Across the Spider-Verse',y:2023,k:'movie',c:'Marvel',p:'https://upload.wikimedia.org/wikipedia/en/b/b4/Spider-Man-_Across_the_Spider-Verse_poster.jpg'},
+{t:'WandaVision',y:2021,k:'tv',c:'Marvel',p:'https://m.media-amazon.com/images/M/MV5BZTMxMmM1ODItMTZiMS00NjI1LWEwODctMjQ4ZjY4ODliNDI0XkEyXkFqcGc@._V1_SX250.jpg'},
+{t:"X-Men '97",y:2024,k:'tv',c:'Marvel',p:'https://m.media-amazon.com/images/M/MV5BZDE0Zjk5OGYtZTk3OC00ZDZhLWE2NGQtNzc3NmJhNjljYzY5XkEyXkFqcGc@._V1_SX250.jpg'},
+{t:'Agents of S.H.I.E.L.D.',y:2013,k:'tv',c:'Marvel',p:'https://m.media-amazon.com/images/M/MV5BMTkwODYyMjgzOV5BMl5BanBnXkFtZTgwODAzMTE5MjE@._V1_SX250.jpg'},
+{t:'Jessica Jones',y:2015,k:'tv',c:'Marvel',p:'https://m.media-amazon.com/images/M/MV5BMDhhY2VlMWItMjM3Yi00MDc1LTlmYjctNjMzNDIxZjc5NGEwXkEyXkFqcGc@._V1_SX250.jpg'},
+{t:'Superman',y:1978,k:'movie',c:'DC',p:'https://upload.wikimedia.org/wikipedia/en/b/b0/Superman_%281978_film_poster%29.jpg'},
+{t:'Batman Begins',y:2005,k:'movie',c:'DC',p:'https://upload.wikimedia.org/wikipedia/en/a/af/Batman_Begins_Poster.jpg'},
+{t:'The Dark Knight',y:2008,k:'movie',c:'DC',p:'https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg'}
+];
+var SRC=[['auto','Auto (fastest)'],['buzz','VidSrc Direct'],['2embed','2Embed Streamer'],['vidsrcsh','VidSrc.sh'],['vidsrcto','VidSrc.to'],['multiembed','MultiEmbed'],['autoembed','AutoEmbed'],['vidlink','VidLink Pro']];
+var FEATS=[
+['Runs on your PC','One Windows app: the web player, the control panel and a Jellyfin server, started with run.bat.'],
+['Any device on your Wi-Fi','Open it in a phone, tablet or laptop browser. The library and watch progress are shared.'],
+['Sources you choose','JavaScript extensions, repositories, Stremio addons and embed servers, merged into one card per title.'],
+['Auto source race','Auto tries the sources in parallel and plays the first that works. Repeat plays of a title took about 0.3 s in PC tests.'],
+['Jellyfin for TV apps','Jellyfin-compatible TV and Android apps can browse the library and play from the PC.'],
+['PIN and control panel','Lock it with a PIN, block devices, and manage sources, what is playing and PC specs (own PC only).']
+];
+var SCENES=[
+['Start it on your PC','Double-click run.bat. The first start builds the app (1-2 minutes); later starts open in seconds.',1,0,0],
+['Open it on the host','The PC opens REFA3Y at localhost:8787 and shows its network address on the screen.',1,0,0],
+['Connect a phone or laptop','On the same Wi-Fi, type that address into any browser. Same library, same watch progress.',1,1,0],
+['Watch on the TV','A Jellyfin app on the TV connects to port 8096 with the same PIN and streams from the PC.',1,0,1],
+['Press play','Auto races the sources and starts the first one that answers. The player remembers where you stopped.',1,1,1]
+];
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var store={get:function(k,d){try{var v=JSON.parse(localStorage.getItem('refa3y.'+k));return v==null?d:v}catch(e){return d}},set:function(k,v){try{localStorage.setItem('refa3y.'+k,JSON.stringify(v))}catch(e){}}};
+function card(x,i){return '<a class="card" href="#/title/'+i+'"><div class="poster">'+(x.p?'<img src="'+esc(x.p)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<span>R</span></div><div class="m"><b>'+esc(x.t)+'</b><small>'+x.y+' · '+(x.k==='tv'?'TV show':'Movie')+'</small></div></a>'}
+function page(title,lead,body){return '<h1>'+title+'</h1><p class="lead">'+lead+'</p>'+body}
+function foot(){return '<footer>REFA3Y is a generic player. It hosts and distributes no content. Use only sources you are allowed to use. This website is a demo; the streaming server runs on your own PC, not on this site.</footer>'}
+var pages={};
+pages.home=function(){
+ return '<section class="hero"><h1>Your own streaming server</h1><p class="lead">REFA3Y runs on your Windows PC and serves your movies and shows to every device on your home network: a browser on your phone or laptop, or a TV with a Jellyfin app. It finds sources from extensions, repositories and embed servers, and plays them in one place.</p><a class="btn" href="#/demo">Try the interactive demo</a><a class="btn ghost" href="#/video">Watch the video</a><a class="btn ghost" href="#/download">Download</a></section>'+
+ '<h2>Try it: pick a title</h2><div class="grid">'+D.slice(0,12).map(card).join('')+'</div>'+
+ '<h2>What you get</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">'+FEATS.map(function(f){return '<div class="panel feat" style="margin:0"><b>'+f[0]+'</b><p>'+f[1]+'</p></div>'}).join('')+'</div>'+foot();
+};
+pages.movies=function(){return page('Movies','Movies from the demo catalogue. Open one to try the player.','<div class="grid">'+D.map(function(x,i){return x.k==='movie'?card(x,i):''}).join('')+'</div>')+foot()};
+pages.tv=function(){return page('TV Shows','Shows from the demo catalogue. Season and episode lists come from the PC app.','<div class="grid">'+D.map(function(x,i){return x.k==='tv'?card(x,i):''}).join('')+'</div>')+foot()};
+pages.demo=function(){return page('Interactive demo','Open a title, choose a source (or leave Auto) and press Play. The demo plays a 10-second public clip so you can try the player. In the PC app, the same page plays the real stream that the source finds.','<div class="grid">'+D.map(card).join('')+'</div>')+foot()};
+pages.watched=function(){var w=store.get('watched',[]);return page('Watched','Titles you marked in this browser.',w.length?'<div class="grid">'+w.filter(function(i){return D[i]}).map(function(i){return card(D[i],i)}).join('')+'</div>':'<p class="lead">Nothing yet. Open a title and press Mark watched.</p>')+foot()};
+pages.title=function(i){
+ var x=D[+i];if(!x)return page('Not found','That title is not in the demo.','')+foot();
+ return '<div class="detail"><div><div class="poster" style="border-radius:14px;border:1px solid var(--line)">'+(x.p?'<img src="'+esc(x.p)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'<span>R</span></div></div>'+
+ '<div><h1>'+esc(x.t)+'</h1><p class="lead">'+x.y+' · '+(x.k==='tv'?'TV show':'Movie')+' · '+esc(x.c)+' collection</p>'+
+ '<p class="lead">In the PC app this page lists every source that has the title. Leave Auto selected to race them all, or pick one.</p>'+
+ '<h2>Sources</h2><div class="chips" id="chips">'+SRC.map(function(s,j){return '<button class="chip'+(j===0?' on':'')+'" data-s="'+s[0]+'">'+esc(s[1])+'</button>'}).join('')+'</div>'+
+ '<div style="margin-top:16px"><button class="btn" id="play">Play</button><button class="btn ghost" id="mark">Mark watched</button></div>'+
+ '<div class="player" id="pl" hidden><video id="vid" controls playsinline></video></div>'+
+ '<div class="status" id="st">Demo: this plays a 10-second public clip. The PC app plays the stream found for this title.</div></div></div>'+foot();
+};
+pages.video=function(){return page('Watch the video','A 40-second animated walkthrough of how REFA3Y reaches your devices.','<div class="panel" style="padding:12px"><div class="stage" id="stage"></div><div class="cap" id="cap"></div><div style="margin-top:10px"><button class="btn" id="vp">Pause</button><button class="btn ghost" id="vn">Next</button><button class="btn ghost" id="vr">Restart</button></div><p class="status">This is an animated illustration, not a screen recording.</p></div>')+foot()};
+pages.extensions=function(){
+ return page('Extensions and repositories','Everything REFA3Y ships with, and the sources you can add yourself. Each one can be switched on or off in the app.',
+ '<h2>Embed servers (playable streams)</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>ID</th><th>Notes</th></tr>'+
+ '<tr><td>VidSrc Direct <span class="tag">first</span></td><td><code>buzz</code></td><td>Tried first by Auto. Direct HLS links through the built-in proxy.</td></tr>'+
+ '<tr><td>2Embed Streamer</td><td><code>2embed</code></td><td>Looked up by IMDb id.</td></tr>'+
+ '<tr><td>VidSrc.sh</td><td><code>vidsrcsh</code></td><td>Embed server, movies and TV.</td></tr>'+
+ '<tr><td>VidSrc.to</td><td><code>vidsrcto</code></td><td>Embed server; can be blocked by its bot protection.</td></tr>'+
+ '<tr><td>MultiEmbed</td><td><code>multiembed</code></td><td>Embed server, movies and TV.</td></tr>'+
+ '<tr><td>AutoEmbed</td><td><code>autoembed</code></td><td>Embed server, movies and TV.</td></tr>'+
+ '<tr><td>VidLink Pro</td><td><code>vidlink</code></td><td>Needs a real browser on the PC; may not return a stream for every title.</td></tr></table></div>'+
+ '<h2>Stremio addons</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>Address</th><th>Notes</th></tr>'+
+ '<tr><td>Torrentio Streams <span class="tag s">STREMIO</span></td><td><code>https://torrentio.strem.fun</code></td><td>Torrent results need a debrid service set up in the addon.</td></tr>'+
+ '<tr><td>MediaFusion Streams <span class="tag s">STREMIO</span></td><td><code>https://mediafusion.elfhosted.com</code></td><td>Stream results by IMDb id.</td></tr></table></div>'+
+ '<h2>Repositories built in</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Repository</th><th>Address</th><th>Notes</th></tr>'+
+ '<tr><td>Official CloudStream extensions <span class="tag n">AUTO</span></td><td><code>https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json</code></td><td>Added automatically. Android .cs3 plugins, off by default.</td></tr>'+
+ '<tr><td>recloudstream cloudstream-extensions</td><td><code>https://raw.githubusercontent.com/recloudstream/cloudstream-extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
+ '<tr><td>3rby22 3rby-repo</td><td><code>https://raw.githubusercontent.com/3rby22/3rby-repo/main/repo.json</code></td><td>404 at last check.</td></tr>'+
+ '<tr><td>Consu93 Cloudstream-Extensions</td><td><code>https://raw.githubusercontent.com/Consu93/Cloudstream-Extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
+ '<tr><td>hexated cloudstream-extensions-hexated</td><td><code>https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/repo.json</code></td><td>404 at last check.</td></tr>'+
+ '<tr><td>likdev256 cloudstream-extensions</td><td><code>https://raw.githubusercontent.com/likdev256/cloudstream-extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
+ '<tr><td>Phisher repo (UHD Movies provider)</td><td><code>https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/plugins.json</code></td><td>Adds the UHD Movies provider.</td></tr></table></div>'+
+ '<h2>Built-in JavaScript providers</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>Purpose</th></tr>'+
+ '<tr><td>Demo</td><td>Sample provider that shows how an extension is written.</td></tr>'+
+ '<tr><td>Internet Archive</td><td>Public-domain and open-licence videos from archive.org.</td></tr></table></div>'+
+ '<p class="status">You can add any repository with <b>Add Repo</b> in the app. The 404 notes are from the last check and may have changed.</p>')+foot();
+};
+pages.about=function(){
+ return page('What REFA3Y does','REFA3Y is a streaming server for your own PC. You run it at home; your phone, laptop or TV connect to it over your Wi-Fi.',
+ '<h2>In short</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">It searches the sources you enable, shows each title once with every source it found, plays the stream in a browser player, and keeps watch progress so every device resumes where you stopped. Sources are plug-ins and addons that you choose; REFA3Y does not host any content.</p></div>'+
+ '<h2>How a play works</h2><div class="panel"><ol style="margin:0;padding-left:20px;color:#cfcfd6"><li>You open a title on any device.</li><li>The PC asks the enabled extensions, repositories, embed servers and Stremio addons for links.</li><li>Auto races them and takes the first working link. You can also pick one source yourself.</li><li>The PC passes the stream through its proxy when a link needs headers, or when you choose to route all streams through the PC; otherwise the device gets the direct link.</li><li>Progress is saved on the PC, so every device sees the same Continue watching row.</li></ol></div>'+
+ '<h2>Measured on the PC</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">The first play of a title took 24-50 seconds in our tests while the browser warmed up. The same title again took about 0.3 seconds.</p></div>'+
+ '<h2>Also included</h2><div class="panel"><ul style="margin:0;padding-left:20px;color:#cfcfd6"><li>Marvel, DC, Disney and Cartoon collections, IMDb ratings and actor pages.</li><li>Jellyfin server (port 8096) for TV and Android apps; compatibility depends on the app.</li><li>Android app v1.1 (native, not a web view); not yet tested on every device.</li><li>Optional PIN, device blocking and a control panel for the PC owner.</li></ul></div>'+
+ '<h2>Limits</h2><div class="panel"><ul style="margin:0;padding-left:20px;color:#cfcfd6"><li>A source can be down or blocked on a given day; Auto moves on to the next one.</li><li>It needs the PC to be on and running, on the same network as the device.</li><li>Torrent addons need a debrid service, set up in the addon.</li></ul></div>')+foot();
+};
+pages.download=function(){
+ return page('Download','REFA3Y has two parts: the server app for your PC and the Android app.',
+ '<h2>PC app (Windows 10 or 11)</h2><div class="panel"><ol style="margin:0;padding-left:20px;color:#cfcfd6"><li>Install Java 17 or newer (for example Temurin 17).</li><li>Get the project folder (source code): the GitHub link appears here once it is published; until then, use Message us and ask for the zip.</li><li>Double-click <code>run.bat</code>. The first start builds the app (1-2 minutes).</li><li>Wait for "CloudStreamPC is running!" and open <code>http://localhost:8787</code> on the PC, or the network address it shows on other devices.</li></ol></div>'+
+ '<h2>Android app</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">The Android app is in the project folder under <code>android/</code>. Build it with Android Studio. A prebuilt APK is not hosted on this site yet.</p></div>'+
+ '<h2>Jellyfin apps (TV)</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">Add a Jellyfin server with the PC address and port 8096. Use the PIN if you have set one.</p></div>')+foot();
+};
+pages.contact=function(){
+ return page('Message us','Send us a note about REFA3Y. This opens your mail app with the message filled in.',
+ '<form class="panel" id="cf" style="max-width:640px"><label for="cn">Your name</label><input class="in" id="cn" name="n" autocomplete="name"><label for="ce">Your email (so we can reply)</label><input class="in" id="ce" name="e" type="email" autocomplete="email"><label for="cm">Message</label><textarea class="in" id="cm" name="m" rows="6"></textarea><button class="btn" type="submit">Open in mail</button></form>')+foot();
+};
+function startVideo(){
+ var sc=0,playing=true;
+ function stage(){
+  var s=SCENES[sc];
+  $('#stage').innerHTML='<div class="dev pc'+(s[2]?' on':'')+'"><b>Your PC</b><small>REFA3Y running</small></div>'+
+  '<div class="link'+(s[3]||s[4]?' live':'')+'"></div>'+
+  '<div class="dev phone'+(s[3]?' on':'')+'"><b>Phone or laptop</b><small>'+(s[3]?'browser':'waiting')+'</small></div>'+
+  '<div class="link2'+(s[4]?' live':'')+'"></div>'+
+  '<div class="dev tv'+(s[4]?' on':'')+'"><b>TV</b><small>'+(s[4]?'Jellyfin app':'waiting')+'</small></div>'+
+  (s[3]?'<div class="dot p"></div>':'')+(s[4]?'<div class="dot t"></div>':'');
+  var d='';for(var j=0;j<SCENES.length;j++)d+='<i class="'+(j===sc?'on':'')+'"></i>';
+  $('#cap').innerHTML='<b>'+(sc+1)+' of 5 · '+s[0]+'</b><p>'+s[1]+'</p><div class="dots">'+d+'</div>';
+ }
+ stage();
+ clearInterval(window.__vt);
+ window.__vt=setInterval(function(){
+  if(!$('#stage')){clearInterval(window.__vt);return}
+  if(playing){sc=(sc+1)%SCENES.length;stage()}
+ },6500);
+ $('#vp').onclick=function(){playing=!playing;this.textContent=playing?'Pause':'Play'};
+ $('#vn').onclick=function(){sc=(sc+1)%SCENES.length;stage()};
+ $('#vr').onclick=function(){sc=0;stage()};
+}
+function bindTitle(i){
+ var sel='auto',x=D[+i];
+ document.querySelectorAll('#chips .chip').forEach(function(b){b.onclick=function(){sel=b.getAttribute('data-s');document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.toggle('on',c===b)})}});
+ $('#play').onclick=function(){
+  var pl=$('#pl'),v=$('#vid'),st=$('#st');
+  var name=sel==='auto'?'Auto':(SRC.filter(function(s){return s[0]===sel})[0]||['','Auto'])[1];
+  pl.hidden=false;
+  st.textContent='Looking for a stream with '+name+'...';
+  setTimeout(function(){
+   v.src=DEMO;v.currentTime=0;v.play().catch(function(){});
+   st.innerHTML='Playing the demo clip. In the PC app this is the stream found by <b>'+esc(name)+'</b> for '+esc(x.t)+'.';
+  },1200);
+ };
+ $('#mark').onclick=function(){var w=store.get('watched',[]);if(w.indexOf(+i)<0)w.push(+i);store.set('watched',w);$('#st').textContent='Added to Watched in this browser.'};
+}
+function bindContact(){
+ $('#cf').onsubmit=function(e){
+  e.preventDefault();
+  var n=$('#cn').value.trim(),em=$('#ce').value.trim(),m=$('#cm').value.trim();
+  var body='From: '+n+' <'+em+'>\n\n'+m;
+  location.href='mailto:youssefwaleedawad@gmail.com?subject='+encodeURIComponent('REFA3Y: message from '+(n||'a visitor'))+'&body='+encodeURIComponent(body);
+ };
+}
+function route(){
+ var h=location.hash.replace(/^#\/?/,'');var parts=h.split('/');var name=parts[0]||'home';
+ var fn=pages[name]||pages.home;
+ document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-r')===name||(name==='title'&&a.getAttribute('data-r')==='demo'))});
+ $('#view').innerHTML=fn(parts[1]);
+ window.scrollTo(0,0);
+ if(name==='video')startVideo();
+ if(name==='title')bindTitle(parts[1]);
+ if(name==='contact')bindContact();
+}
+window.addEventListener('hashchange',route);
+route();
+</script>
+</body>
+</html>

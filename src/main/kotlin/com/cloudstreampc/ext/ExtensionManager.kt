@@ -16,10 +16,23 @@ import java.util.concurrent.ConcurrentHashMap
 
 object ExtensionManager {
     private val log = LoggerFactory.getLogger("extmgr")
-    private val runtimes = ConcurrentHashMap<Int, ExtensionRuntime>()
+    private val runtimes = ConcurrentHashMap<Int, PluginRuntime>()
     private val loadLocks = ConcurrentHashMap<Int, Any>()
     private val homeCache = ConcurrentHashMap<String, Pair<Long, List<HomeProvider>>>()
     private val fanOut = Semaphore(6)
+    /** A site that just timed out is skipped for a few minutes, so one dead site does not slow every search. */
+    private val slowUntil = ConcurrentHashMap<Int, Long>()
+    private const val SLOW_SKIP_MS = 5 * 60_000L
+    private fun skipped(ext: ExtRow) = (slowUntil[ext.id] ?: 0L) > System.currentTimeMillis()
+    private fun noteSlow(ext: ExtRow, e: Throwable) { val m = Utils.friendly(e).lowercase(); if (m.contains("timed out") || m == "timeout" || m.contains("timeout")) slowUntil[ext.id] = System.currentTimeMillis() + SLOW_SKIP_MS else slowUntil.remove(ext.id) }
+    private val loadFailures = ConcurrentHashMap<Int, Pair<Long, String>>()
+    private const val FAIL_RETRY_MS = 120_000L
+    private val warmPool = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ext-warmup").apply { isDaemon = true } }
+
+    /** Load an extension in the background (Android plugins need a download + conversion the first time). */
+    fun warmUp(id: Int) {
+        warmPool.execute { runCatching { Db.extension(id)?.takeIf { it.enabled }?.let { runtimeFor(it) } } }
+    }
 
     private const val HOME_TTL_MS = 5 * 60 * 1000L
     const val FANOUT_TIMEOUT_MS = 25_000L   // home / search, per provider (so one slow site can't stall the UI)
@@ -27,24 +40,42 @@ object ExtensionManager {
 
     val filters = listOf(
         FilterDto("all", "All"), FilterDto("movies", "Movies"), FilterDto("tv", "TV Series"),
-        FilterDto("anime", "Anime"), FilterDto("arabic", "Arabic"), FilterDto("hindi", "Hindi")
+        FilterDto("anime", "Anime"), FilterDto("hindi", "Hindi")
     )
 
+    /** Which providers are worth asking for this filter. Language filters ask everyone (items are checked one by one below). */
     fun matches(e: ExtRow, filter: String): Boolean {
         val t = (e.types + "," + e.tvTypes).lowercase()
-        val lang = e.language.lowercase()
         return when (filter.lowercase()) {
-            "movies" -> t.contains("movie")
-            "tv" -> t.contains("tv") || t.contains("series")
-            "anime" -> t.contains("anime")
-            "arabic" -> lang.startsWith("ar")
-            "hindi" -> lang.startsWith("hi")
+            "movies" -> t.isBlank() || t.contains("movie") || t.contains("film") || t.contains("anime") || t.contains("doc")
+            "tv" -> t.isBlank() || t.contains("tv") || t.contains("series") || t.contains("show") || t.contains("cartoon")
+            "anime" -> t.isBlank() || t.contains("anime") || t.contains("ova")
             else -> true
         }
     }
 
+    private val devanagari = Regex("[\\u0900-\\u097F]")
+
+    /** Does this single result belong under the chosen filter chip? */
+    fun itemMatches(i: Item, e: ExtRow, filter: String): Boolean {
+        val t = (i.type ?: "").lowercase()
+        val lang = (i.lang ?: e.language).lowercase()
+        return when (filter.lowercase()) {
+            "movies" -> if (t.isBlank()) !(e.types + e.tvTypes).lowercase().let { it.isNotBlank() && !it.contains("movie") }
+                        else t.contains("movie") || t.contains("film") || t.contains("doc")
+            "tv" -> if (t.isBlank()) true else t.contains("tv") || t.contains("series") || t.contains("show") || t.contains("cartoon") || t.contains("episode")
+            "anime" -> t.contains("anime") || t.contains("ova") || (t.isBlank() && (e.types + e.tvTypes).lowercase().contains("anime"))
+            "hindi" -> lang.startsWith("hi") || devanagari.containsMatchIn(i.name)
+            else -> true
+        }
+    }
+
+    private fun filterSections(s: List<Section>, e: ExtRow, filter: String): List<Section> =
+        if (filter.equals("all", true)) s
+        else s.mapNotNull { sec -> sec.items.filter { itemMatches(it, e, filter) }.takeIf { it.isNotEmpty() }?.let { Section(sec.title, it) } }
+
     // ---------------- lifecycle ----------------
-    fun drop(id: Int) { runtimes.remove(id)?.let { runCatching { it.close() } }; homeCache.clear() }
+    fun drop(id: Int) { loadFailures.remove(id); runtimes.remove(id)?.let { runCatching { it.close() } }; homeCache.clear() }
     fun dropAll() {
         val all = runtimes.values.toList(); runtimes.clear(); homeCache.clear()
         all.forEach { runCatching { it.close() } }
@@ -67,13 +98,35 @@ object ExtensionManager {
         }
     }
 
-    private fun runtimeFor(ext: ExtRow): ExtensionRuntime {
-        if (!ext.isJs) throw IllegalStateException("Android APK — not supported")
+    /** The .cs3 file: downloaded, with a cached copy as fallback. */
+    private fun dexBytes(ext: ExtRow): ByteArray {
+        val dir = File(Utils.dataDir, "cache/cs3").apply { mkdirs() }
+        val cache = File(dir, "${Utils.sha256(ext.url).take(16)}.cs3")
+        try {
+            val b = Net.getBytes(ext.url.trim().replace(" ", "%20"), 60_000)
+            if (b.size < 100) error("downloaded file is empty")
+            cache.writeBytes(b)
+            return b
+        } catch (t: Throwable) {
+            if (cache.exists()) { log.warn("Using cached copy of ${ext.name} (${Utils.friendly(t)})"); return cache.readBytes() }
+            throw IllegalStateException("Could not download plugin: ${Utils.friendly(t)}")
+        }
+    }
+
+    private fun runtimeFor(ext: ExtRow): PluginRuntime {
+        if (!ext.runnable) throw IllegalStateException("This file type is not supported")
         runtimes[ext.id]?.let { if (!it.broken) return it else drop(ext.id) }
         synchronized(loadLocks.getOrPut(ext.id) { Any() }) {
             runtimes[ext.id]?.let { if (!it.broken) return it }
-            val rt = try { ExtensionRuntime(ext, sourceFor(ext)) }
-            catch (t: Throwable) { throw IllegalStateException("Failed to load extension: ${Utils.friendly(t)}") }
+            // a plugin that just failed to load is not retried (re-downloaded, re-converted) on every request
+            loadFailures[ext.id]?.let { (at, msg) -> if (System.currentTimeMillis() - at < FAIL_RETRY_MS) throw IllegalStateException(msg) }
+            val rt = try { if (ext.isDex) com.cloudstreampc.dex.DexRuntime(ext, dexBytes(ext)) else ExtensionRuntime(ext, sourceFor(ext)) }
+            catch (t: Throwable) {
+                val msg = "Failed to load extension: ${Utils.friendly(t)}"
+                loadFailures[ext.id] = System.currentTimeMillis() to msg
+                throw IllegalStateException(msg)
+            }
+            loadFailures.remove(ext.id)
             runtimes[ext.id] = rt
             log.info("Loaded extension '${ext.name}' (${ext.internalName})")
             return rt
@@ -81,7 +134,7 @@ object ExtensionManager {
     }
 
     /** Run one provider call fully guarded: never throws, always yields Result. */
-    private suspend fun <T> guarded(ext: ExtRow, block: (ExtensionRuntime) -> T): Result<T> = withContext(Dispatchers.IO) {
+    private suspend fun <T> guarded(ext: ExtRow, block: (PluginRuntime) -> T): Result<T> = withContext(Dispatchers.IO) {
         try {
             val rt = runtimeFor(ext)
             try { Result.success(block(rt)) } finally { if (rt.broken) drop(ext.id) }
@@ -96,36 +149,42 @@ object ExtensionManager {
     private fun targets(filter: String): List<ExtRow> =
         Db.enabledJsExtensions().filter { matches(it, filter) }.distinctBy { it.url }
 
-    suspend fun home(filter: String, force: Boolean = false): Pair<List<HomeProvider>, Boolean> {
-        val key = filter.lowercase()
+    suspend fun home(filter: String, force: Boolean = false, only: Set<String>? = null): Pair<List<HomeProvider>, Boolean> {
+        val key = filter.lowercase() + (only?.sorted()?.joinToString(",", "|") ?: "")
         homeCache[key]?.let { (t, v) -> if (!force && System.currentTimeMillis() - t < HOME_TTL_MS) return v to true }
         val res = coroutineScope {
-            targets(filter).map { ext ->
+            targets(filter).filter { only == null || it.internalName in only }.map { ext ->
                 async {
+                    if (skipped(ext)) return@async HomeProvider(ext.name, ext.internalName, ext.language, sections = emptyList())
                     fanOut.withPermit {
-                        val r = guarded(ext) { rt -> Parsing.sections(rt.call("main", buildJsonObject {}, FANOUT_TIMEOUT_MS)) }
+                        val r = guarded(ext) { rt -> Parsing.sections(rt.call("main", buildJsonObject { put("filter", filter.lowercase()) }, FANOUT_TIMEOUT_MS)) }
+                        r.exceptionOrNull()?.let { noteSlow(ext, it) }
                         r.fold(
-                            { s -> HomeProvider(ext.name, ext.internalName, ext.language, sections = s) },
+                            { s -> HomeProvider(ext.name, ext.internalName, ext.language, sections = filterSections(s, ext, filter)) },
                             { e -> HomeProvider(ext.name, ext.internalName, ext.language, error = Utils.friendly(e)) }
                         )
                     }
                 }
             }.awaitAll()
         }
+        // with a filter chip active, hide providers that have nothing for it (errors stay visible)
+        val shown = if (filter.equals("all", true)) res else res.filter { it.error != null || !it.sections.isNullOrEmpty() }
         // don't cache a result where everything failed (e.g. no network yet)
-        if (res.isEmpty() || res.any { it.error == null }) homeCache[key] = System.currentTimeMillis() to res
-        return res to false
+        if (res.isEmpty() || res.any { it.error == null }) homeCache[key] = System.currentTimeMillis() to shown
+        return shown to false
     }
 
-    suspend fun search(q: String, filter: String, page: Int): List<SearchGroup> = coroutineScope {
-        targets(filter).map { ext ->
+    suspend fun search(q: String, filter: String, page: Int, only: String? = null): List<SearchGroup> = coroutineScope {
+        targets(filter).filter { only == null || it.internalName == only }.map { ext ->
             async {
+                if (skipped(ext)) return@async SearchGroup(ext.name, ext.internalName, ext.language, items = emptyList())
                 fanOut.withPermit {
                     val r = guarded(ext) { rt ->
-                        Parsing.items(rt.call("search", buildJsonObject { put("query", q); put("page", page) }, FANOUT_TIMEOUT_MS))
+                        Parsing.items(rt.call("search", buildJsonObject { put("query", q); put("page", page); put("filter", filter.lowercase()) }, FANOUT_TIMEOUT_MS))
                     }
+                    r.exceptionOrNull()?.let { noteSlow(ext, it) }
                     r.fold(
-                        { i -> SearchGroup(ext.name, ext.internalName, ext.language, items = i) },
+                        { i -> SearchGroup(ext.name, ext.internalName, ext.language, items = i.filter { itemMatches(it, ext, filter) }) },
                         { e -> SearchGroup(ext.name, ext.internalName, ext.language, error = Utils.friendly(e)) }
                     )
                 }
@@ -145,17 +204,21 @@ object ExtensionManager {
         return ext to r.getOrThrow()
     }
 
-    suspend fun links(internalName: String, data: String): Pair<ExtRow, List<RawLink>> {
+    suspend fun links(internalName: String, data: String): Triple<ExtRow, List<RawLink>, List<RawSub>> {
         val ext = findEnabled(internalName)
-        val r = guarded(ext) { rt -> Parsing.links(rt.call("links", buildJsonObject { put("data", data) }, CALL_TIMEOUT_MS)) }
-        return ext to r.getOrThrow()
+        val r = guarded(ext) { rt ->
+            val raw = rt.call("links", buildJsonObject { put("data", data) }, CALL_TIMEOUT_MS)
+            Parsing.links(raw) to Parsing.subtitles(raw)
+        }
+        val (links, subs) = r.getOrThrow()
+        return Triple(ext, links, subs)
     }
 
     /** Manually reload: drop engine and eagerly try to instantiate to surface errors. */
     suspend fun reload(id: Int): String? {
         drop(id)
         val ext = Db.extension(id) ?: return "Unknown extension"
-        if (!ext.isJs) return "Android APK — not supported"
+        if (!ext.runnable) return "This file type is not supported"
         val r = guarded(ext) { }
         return r.exceptionOrNull()?.let { Utils.friendly(it) }
     }

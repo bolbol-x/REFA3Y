@@ -63,15 +63,19 @@ class JsEngine(val name: String) {
 
     private class Box(val value: String?)
 
+    /**
+     * Closing the native runtime while another thread is still inside it (a timed-out call stuck in an HTTP request)
+     * can crash the whole JVM. So: interrupt, then close on the engine's own thread once whatever it is running has returned.
+     */
     fun close() {
         broken = true
-        runCatching { qjs?.interruptEvaluation() }
-        runCatching { scope.cancel() }
-        runCatching {
-            runBlocking { withTimeoutOrNull(2000) { withContext(dispatcher) { qjs?.close() } } }
-        }
+        val q = qjs
         qjs = null
-        thread.shutdownNow()
-        runCatching { thread.awaitTermination(1, TimeUnit.SECONDS) }
+        runCatching { q?.interruptEvaluation() }
+        runCatching { scope.cancel() }
+        Thread({
+            runCatching { runBlocking { withTimeoutOrNull(90_000) { withContext(dispatcher) { q?.close() } } } }
+            thread.shutdown()
+        }, "js-close-$name").apply { isDaemon = true; start() }
     }
 }

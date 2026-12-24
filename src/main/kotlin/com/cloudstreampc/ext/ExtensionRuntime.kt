@@ -13,7 +13,16 @@ import java.util.concurrent.locks.ReentrantLock
  * One extension = one QuickJS engine (own thread) + one HtmlBridge.
  * Calls into the same extension are serialised; each call has a hard wall-clock timeout.
  */
-class ExtensionRuntime(val ext: ExtRow, source: String) {
+private val multiPool = java.util.concurrent.Executors.newFixedThreadPool(8) { r -> Thread(r, "http-multi").apply { isDaemon = true } }
+
+/** What ExtensionManager needs from an extension, whether it is JavaScript or an Android plugin run through the DEX bridge. */
+interface PluginRuntime {
+    val broken: Boolean
+    fun call(method: String, args: JsonObject, timeoutMs: Long): JsonElement
+    fun close()
+}
+
+class ExtensionRuntime(val ext: ExtRow, source: String) : PluginRuntime {
     private val log = LoggerFactory.getLogger("ext." + ext.internalName.take(30))
     private val engine = JsEngine(ext.internalName.replace(Regex("[^A-Za-z0-9_-]"), "_").take(30))
     private val html = HtmlBridge()
@@ -21,17 +30,16 @@ class ExtensionRuntime(val ext: ExtRow, source: String) {
     var meta: JsonObject? = null
         private set
 
-    val broken: Boolean get() = engine.broken
+    override val broken: Boolean get() = engine.broken
 
     init {
         try { setup(source) } catch (t: Throwable) { engine.close(); throw t }
     }
 
     private fun setup(source: String) {
-        engine.bridge("__httpSync") { a ->
-            val url = a[0].orEmpty()
+        fun doHttp(url: String, optsJson: String?): String =
             try {
-                val o = Utils.json.parseToJsonElement(a[1] ?: "{}").jsonObject
+                val o = Utils.json.parseToJsonElement(optsJson ?: "{}").jsonObject
                 val headers = (o["headers"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content } ?: emptyMap()
                 val tmo = (o["timeout"] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 } ?: 30_000L
                 val r = Net.httpSync(
@@ -46,6 +54,12 @@ class ExtensionRuntime(val ext: ExtRow, source: String) {
             } catch (t: Throwable) {
                 buildJsonObject { put("error", Utils.friendly(t)) }.toString()
             }
+        engine.bridge("__httpSync") { a -> doHttp(a[0].orEmpty(), a[1]) }
+        // Several GETs at once (a JSON array of URLs in, a JSON array of results out). Used to load home rows in parallel.
+        engine.bridge("__httpMulti") { a ->
+            val urls = Utils.json.parseToJsonElement(a[0] ?: "[]").jsonArray.map { it.jsonPrimitive.content }.take(12)
+            val futures = urls.map { u -> java.util.concurrent.CompletableFuture.supplyAsync({ doHttp(u, a[1]) }, multiPool) }
+            buildJsonArray { futures.forEach { f -> add(Utils.json.parseToJsonElement(runCatching { f.get(70, TimeUnit.SECONDS) }.getOrDefault("""{"error":"timed out"}"""))) } }.toString()
         }
         engine.bridge("__htmlParse") { a -> html.parse(a[0].orEmpty(), a[1].orEmpty()) }
         engine.bridge("__htmlQuery") { a -> html.query(a[0].orEmpty(), a[1].orEmpty(), a[2] ?: "els", a[3].orEmpty()) }
@@ -61,7 +75,7 @@ class ExtensionRuntime(val ext: ExtRow, source: String) {
     }
 
     /** Invoke an extension method (main/search/load/links). Returns the parsed JSON the extension produced. */
-    fun call(method: String, args: JsonObject, timeoutMs: Long): JsonElement {
+    override fun call(method: String, args: JsonObject, timeoutMs: Long): JsonElement {
         if (!lock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)) throw TimeoutException("extension is busy with another request")
         try {
             val code = "await __cs_invoke(${Utils.jsQuote(method)}, ${Utils.jsQuote(args.toString())})"
@@ -70,5 +84,5 @@ class ExtensionRuntime(val ext: ExtRow, source: String) {
         } finally { lock.unlock() }
     }
 
-    fun close() = engine.close()
+    override fun close() = engine.close()
 }

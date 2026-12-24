@@ -25,6 +25,7 @@ object Utils {
     val dataDir: File by lazy {
         val override = System.getenv("CSPC_DATA")
         val dir = when {
+            Platform.dataDirOverride != null -> Platform.dataDirOverride!!
             !override.isNullOrBlank() -> File(override)
             System.getProperty("os.name").lowercase().contains("win") ->
                 File(System.getenv("APPDATA") ?: (System.getProperty("user.home") + "\\AppData\\Roaming"), APP_NAME)
@@ -40,7 +41,28 @@ object Utils {
     fun jsQuote(s: String): String = JsonPrimitive(s).toString()
         .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
-    fun urlEnc(s: String): String = URLEncoder.encode(s, Charsets.UTF_8)
+    /** Percent-encode characters that are illegal in an HTTP request line (spaces, [ ], non-ASCII ...) while keeping existing %XX escapes. */
+    fun safeUrl(u: String): String {
+        val sb = StringBuilder()
+        val hashAt = u.indexOf('#').let { if (it < 0) u.length else it }
+        val head = u.substring(0, hashAt)
+        var i = 0
+        while (i < head.length) {
+            val cp = head.codePointAt(i); i += Character.charCount(cp)
+            val ok = cp in 0x21..0x7e && cp.toChar() !in "[]\\^`{}|\"<>"
+            if (ok) sb.append(cp.toChar()) else for (b in String(Character.toChars(cp)).toByteArray(Charsets.UTF_8)) sb.append('%').append("%02X".format(b.toInt() and 0xff))
+        }
+        return sb.toString()
+    }
+
+    fun urlEnc(s: String): String = URLEncoder.encode(s, "UTF-8")   // the Charset overload needs Android 13+
+
+    /** Reads at most [max] bytes (InputStream.readNBytes(int) does not exist before Android 13). */
+    fun readUpTo(ins: java.io.InputStream, max: Int): ByteArray {
+        val bo = java.io.ByteArrayOutputStream(); val buf = ByteArray(16 * 1024); var left = max
+        while (left > 0) { val n = ins.read(buf, 0, minOf(buf.size, left)); if (n < 0) break; bo.write(buf, 0, n); left -= n }
+        return bo.toByteArray()
+    }
 
     fun b64Enc(s: String): String = Base64.getUrlEncoder().withoutPadding().encodeToString(s.toByteArray(Charsets.UTF_8))
     fun b64Dec(s: String): String {

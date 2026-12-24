@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REFA3Y Control Panel</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 140'%3E%3Cpath d='M0 0H28V140H0Z' fill='%23b1060f'/%3E%3Cpath d='M28 0H62C86 0 102 15 102 38S86 76 62 76H28V54H60C70 54 76 48 76 38S70 22 60 22H28Z' fill='%23e50914'/%3E%3Cpath d='M42 76H72L104 140H74Z' fill='%23e50914'/%3E%3Cpath d='M42 76H57L89 140H74Z' fill='%238a0610'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b0b0d;--panel:#141416;--panel2:#1b1b1f;--line:#26262b;--text:#f2f2f3;--mut:#9a9aa3;--red:#e50914;--red2:#b1060f;--ok:#2ecc71;--warn:#f5a623}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:210px 1fr;height:100%}
+aside{background:#09090b;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px;font-weight:700;letter-spacing:.08em;font-size:17px}
+.brand svg{width:22px;height:30px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--mut);cursor:pointer;border:0;background:none;text-align:left;width:100%}
+.nav:hover{background:var(--panel)}
+.nav.on{background:var(--panel2);color:var(--text);box-shadow:inset 3px 0 0 var(--red)}
+.nav .n{margin-left:auto;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;font-size:11px;min-width:18px;text-align:center}
+.nav .n.z{background:var(--panel2);color:var(--mut)}
+.side-foot{margin-top:auto;color:var(--mut);font-size:12px;padding:8px}
+main{overflow:auto;padding:22px 26px 40px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.card h2{font-size:13px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 12px;font-weight:600;display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.btn{background:var(--panel2);border:1px solid var(--line);padding:7px 13px;border-radius:9px;cursor:pointer}
+.btn:hover{border-color:#444}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.red:hover{background:#f6121d}
+.btn.danger{color:#ff6b6b;border-color:#4a2226}
+.btn.sm{padding:4px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;align-items:center;gap:10px;padding:9px 4px;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{position:relative;width:40px;height:22px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;background:#3a3a40;border-radius:99px;transition:.15s}
+.sw i:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--red)}
+.sw input:checked+i:after{left:21px}
+input.txt,select{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:7px 11px;min-width:0}
+input.txt:focus,select:focus{outline:1px solid var(--red)}
+.pill{display:inline-block;border-radius:99px;padding:1px 9px;font-size:11px;background:var(--panel2);border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:#1d4a30}.pill.bad{color:#ff6b6b;border-color:#4a2226}.pill.warn{color:var(--warn);border-color:#5a4318}
+.bar{height:8px;border-radius:9px;background:#26262b;overflow:hidden}
+.bar>b{display:block;height:100%;background:linear-gradient(90deg,var(--red2),var(--red));border-radius:9px;transition:width .4s}
+.bar.green>b{background:linear-gradient(90deg,#1f9d55,var(--ok))}
+.big{font-size:26px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px}
+.kv div:nth-child(odd){color:var(--mut)}
+.empty{color:var(--mut);padding:26px 8px;text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--panel2);border:0;padding:8px 16px;cursor:pointer;color:var(--mut)}
+.seg button.on{background:var(--red);color:#fff}
+.now{display:flex;gap:14px;align-items:center;padding:14px 4px;border-top:1px solid var(--line)}
+.now:first-of-type{border-top:0}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 4px #2ecc7122}
+.dot.p{background:var(--warn);box-shadow:0 0 0 4px #f5a62322}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toast{position:fixed;right:20px;bottom:20px;background:#222;border:1px solid #444;border-radius:10px;padding:10px 16px;opacity:0;transition:.2s;pointer-events:none;max-width:380px}
+.toast.on{opacity:1}
+.banner{background:#3a1114;border:1px solid #6b1c21;color:#ffb3b6;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-top:0}
+.mono{font-family:Consolas,monospace;font-size:12px}
+.grp{margin:14px 0 6px;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.07em;display:flex;align-items:center;gap:10px}
+.grp .btn{margin-left:auto}
+@media(max-width:760px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr}aside{flex-direction:row;overflow:auto;padding:8px}.brand,.side-foot{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand"><svg viewBox="0 0 104 140"><path d="M0 0H28V140H0Z" fill="#b1060f"/><path d="M28 0H62C86 0 102 15 102 38S86 76 62 76H28V54H60C70 54 76 48 76 38S70 22 60 22H28Z" fill="#e50914"/><path d="M42 76H72L104 140H74Z" fill="#e50914"/><path d="M42 76H57L89 140H74Z" fill="#8a0610"/></svg>REFA3Y</div>
+  <button class="nav on" data-tab="play">▶ Now playing <span class="n z" id="nPlay">0</span></button>
+  <button class="nav" data-tab="src">☰ Sources <span class="n z" id="nSrc">0</span></button>
+  <button class="nav" data-tab="dev">▣ Devices <span class="n z" id="nDev">0</span></button>
+  <button class="nav" data-tab="pc">⚙ This PC</button>
+  <div class="side-foot" id="sideFoot">connecting…</div>
+</aside>
+<main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let tab = 'play', S = null, SRC = null, srcFilter = '', srcOnlyOn = false, busy = false, offline = '';
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 3200); }
+async function api(path, body) {
+  const r = await fetch('/admin/api' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ ok: false, error: 'bad answer' }));
+  if (!j.ok) throw new Error(j.error || 'failed');
+  return j;
+}
+const act = async (fn, okMsg) => { try { const r = await fn(); if (okMsg || (r && r.message)) toast(okMsg || r.message); await refresh(true); } catch (e) { toast(e.message); } };
+const fmtT = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+const ago = s => s < 8 ? 'now' : s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + ' h ago';
+const gb = mb => (mb / 1024).toFixed(1) + ' GB';
+const sw = (on, attrs) => `<label class="sw"><input type="checkbox" ${on ? 'checked' : ''} ${attrs}><i></i></label>`;
+
+document.querySelectorAll('.nav').forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x === b)); render(); if (tab === 'src') loadSources(); });
+
+async function refresh(force) {
+  if (busy && !force) return; busy = true;
+  try { S = await api('/state'); offline = ''; } catch (e) { offline = e.message; } finally { busy = false; }
+  const f = $('#sideFoot');
+  f.textContent = S && !offline ? S.pc.lan.replace('http://', '') : 'not connected';
+  if (S) { $('#nPlay').textContent = S.playing.length; $('#nPlay').classList.toggle('z', !S.playing.length);
+           const c = S.devices.filter(d => d.agoSec < 120 && !d.own).length; $('#nDev').textContent = c; $('#nDev').classList.toggle('z', !c); }
+  if (SRC) { const n = SRC.extensions.filter(e => e.enabled).length + SRC.embeds.filter(e => e.enabled).length + SRC.addons.filter(e => e.enabled).length; $('#nSrc').textContent = n; $('#nSrc').classList.toggle('z', !n); }
+  if (!(tab === 'src' || document.activeElement && ['INPUT', 'SELECT'].includes(document.activeElement.tagName) && document.activeElement.type !== 'checkbox')) render();
+}
+async function loadSources() { try { SRC = await api('/sources'); } catch (e) { offline = e.message; } render(); }
+
+function render() {
+  const m = $('#main');
+  if (offline) { m.innerHTML = `<div class="banner"><b>Control panel not available.</b><br>${esc(offline)}<br><span style="opacity:.8">Open it on the PC that runs REFA3Y (double-click REFA3Y.exe or use the tray icon → Control panel).</span></div>`; return; }
+  if (!S) { m.innerHTML = '<div class="empty">Loading…</div>'; return; }
+  ({ play: rPlay, src: rSrc, dev: rDev, pc: rPc })[tab](m);
+}
+
+// ------------------------------------------------------------------------------------------------ now playing
+function rPlay(m) {
+  const p = S.playing;
+  m.innerHTML = `<h1>Now playing</h1><p class="sub">What your TVs, phones and browsers are watching right now.</p>
+  <div class="card">${p.length ? p.map(x => {
+    const pct = x.durMs ? Math.min(100, x.posMs / x.durMs * 100) : 0;
+    return `<div class="now"><span class="dot ${x.paused ? 'p' : ''}"></span>
+      <div class="grow" style="flex:1;min-width:0"><div class="t" style="font-weight:600;font-size:15px">${esc(x.title)}</div>
+        <div class="s" style="color:var(--mut);font-size:12px">${esc(x.device)} · ${esc(x.ip)} · ${esc(x.kind)}${x.source ? ' · via ' + esc(x.source) : ''} · ${x.paused ? 'paused' : 'playing'}</div>
+        <div class="bar" style="margin:8px 0 3px;max-width:520px"><b style="width:${pct}%"></b></div>
+        <div class="s" style="color:var(--mut);font-size:12px">${fmtT(x.posMs)}${x.durMs ? ' / ' + fmtT(x.durMs) : ''} · started ${ago(x.sinceSec)}</div></div>
+      ${x.controllable ? `<button class="btn sm" data-c="${x.paused ? 'resume' : 'pause'}" data-id="${esc(x.id)}">${x.paused ? '▶ Resume' : '❚❚ Pause'}</button>` : ''}
+      <button class="btn sm danger" data-c="stop" data-id="${esc(x.id)}">■ Stop</button>
+      <button class="btn sm danger" data-b="${esc(x.ip)}" data-n="${esc(x.device)}">Block</button></div>`;
+  }).join('') : '<div class="empty">Nothing is playing.<br><span style="font-size:12px">Start a movie on a TV or phone and it appears here within a few seconds.</span></div>'}</div>
+  <div class="card"><h2>Open streams through this PC <span class="pill">${S.devices.reduce((a, d) => a + d.streams, 0)}</span></h2>
+  ${S.devices.filter(d => d.streams).map(d => `<div class="row"><div class="grow"><div class="t">${esc(d.name || d.ip)}</div><div class="s">${esc(d.ip)}</div></div><span class="pill ok">${d.streams} connection${d.streams > 1 ? 's' : ''}</span></div>`).join('') || '<div class="empty" style="padding:10px">None right now.</div>'}</div>`;
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => act(() => api('/play/control', { id: b.dataset.id, cmd: b.dataset.c })));
+  m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (confirm('Block ' + b.dataset.n + ' (' + b.dataset.b + ')? It will stop playing and cannot connect again until you unblock it.')) act(() => api('/devices/block', { ip: b.dataset.b, label: b.dataset.n }), 'Blocked'); });
+}
+
+// ------------------------------------------------------------------------------------------------ sources
+function rSrc(m) {
+  if (!SRC) { m.innerHTML = '<div class="empty">Loading sources…</div>'; return; }
+  const q = srcFilter.toLowerCase();
+  const exts = SRC.extensions.filter(e => (!srcOnlyOn || e.enabled) && (!q || (e.name + ' ' + e.repo + ' ' + e.types + ' ' + e.lang).toLowerCase().includes(q)));
+  const byRepo = new Map(); exts.forEach(e => { if (!byRepo.has(e.repo)) byRepo.set(e.repo, []); byRepo.get(e.repo).push(e); });
+  const row = (id, name, sub, on, kind, extra = '') => `<div class="row"><div class="grow"><div class="t">${esc(name)}</div><div class="s">${esc(sub)}</div></div>${extra}${sw(on, `data-k="${kind}" data-i="${esc(id)}"`)}</div>`;
+  m.innerHTML = `<h1>Sources</h1><p class="sub">Switch the servers REFA3Y searches when you press Play. Changes apply at once.</p>
+  <div class="toolbar"><input class="txt" id="q" placeholder="Search sources…" value="${esc(srcFilter)}" style="width:260px">
+    <label style="display:flex;gap:6px;align-items:center;color:var(--mut)"><input type="checkbox" id="onlyOn" ${srcOnlyOn ? 'checked' : ''}> only switched on</label>
+    <span style="flex:1"></span><button class="btn" id="reload">Reload all</button><button class="btn" id="refreshRepos">Refresh repositories</button></div>
+  <div class="grid">
+   <div class="card"><h2>Streaming servers</h2>${SRC.embeds.map(e => row(e.id, e.name, e.needs && e.needs.startsWith('plain') ? 'Instant · no browser needed' : 'Needs Edge or Chrome on this PC', e.enabled, 'embed')).join('')}</div>
+   <div class="card"><h2>Stremio add-ons</h2>${SRC.addons.map(a => row(a.id, a.name, a.url, a.enabled, 'addon')).join('') || '<div class="empty" style="padding:10px">No add-ons.</div>'}</div>
+   <div class="card"><h2>Repositories</h2>${SRC.repos.map(r => row(r.id, r.name, r.count + ' extensions', r.enabled, 'repo')).join('') || '<div class="empty" style="padding:10px">No repositories.</div>'}</div>
+  </div>
+  <div class="card"><h2>Extensions <span class="pill">${exts.filter(e => e.enabled).length} on / ${exts.length}</span></h2>
+  ${[...byRepo].map(([repo, list]) => `<div class="grp">${esc(repo)}
+      <button class="btn sm" data-all="1" data-ids="${list.filter(e => e.runnable).map(e => e.id).join(',')}">Switch all on</button>
+      <button class="btn sm" data-all="0" data-ids="${list.filter(e => e.runnable).map(e => e.id).join(',')}" style="margin-left:0">Switch all off</button></div>
+      ${list.map(e => row(e.id, e.name, [e.kind, e.lang && e.lang !== 'en' ? e.lang : '', e.types].filter(Boolean).join(' · '), e.enabled, 'ext', e.runnable ? '' : '<span class="pill warn">not supported</span>').replace('type="checkbox"', e.runnable ? 'type="checkbox"' : 'type="checkbox" disabled')).join('')}`).join('') || '<div class="empty">No extension matches.</div>'}
+  </div>`;
+  const q2 = $('#q', m); q2.oninput = () => { srcFilter = q2.value; const pos = q2.selectionStart; rSrc(m); const n = $('#q', m); n.focus(); n.setSelectionRange(pos, pos); };
+  $('#onlyOn', m).onchange = e => { srcOnlyOn = e.target.checked; rSrc(m); };
+  $('#reload', m).onclick = () => act(() => api('/sources/reload', {}), 'Extensions will reload on next use');
+  $('#refreshRepos', m).onclick = e => { e.target.disabled = true; toast('Refreshing repositories…'); act(async () => { const r = await api('/sources/refresh', {}); await loadSources(); return { message: r.okCount + ' of ' + r.repos + ' repositories refreshed' }; }); };
+  m.querySelectorAll('input[data-k]').forEach(i => i.onchange = async () => {
+    try { await api('/sources/toggle', { kind: i.dataset.k, id: i.dataset.i, enabled: i.checked }); await loadSources(); await refresh(true); } catch (e) { toast(e.message); i.checked = !i.checked; } });
+  m.querySelectorAll('[data-all]').forEach(b => b.onclick = async () => { try { await api('/sources/toggle', { kind: 'ext', ids: b.dataset.ids.split(','), enabled: b.dataset.all === '1' }); toast(b.dataset.all === '1' ? 'Switched on (loading in the background)' : 'Switched off'); await loadSources(); await refresh(true); } catch (e) { toast(e.message); } });
+}
+
+// ------------------------------------------------------------------------------------------------ devices
+function rDev(m) {
+  const live = S.devices.filter(d => !d.blocked);
+  m.innerHTML = `<h1>Devices</h1><p class="sub">Everything that talked to REFA3Y. Blocked devices get an error on every request and cannot play.</p>
+  <div class="card"><h2>Seen on your network</h2>
+  ${live.length ? `<table><tr><th>Device</th><th>Address</th><th>Last seen</th><th>Requests</th><th></th></tr>${live.map(d => `<tr>
+    <td><b>${esc(d.name || 'Unknown')}</b>${d.own ? ' <span class="pill">this PC</span>' : ''}${d.connected ? ' <span class="pill ok">app open</span>' : ''}<div class="s" style="color:var(--mut);font-size:12px">${esc(d.client)}</div></td>
+    <td class="mono">${esc(d.ip)}</td><td>${ago(d.agoSec)}</td><td>${d.requests}${d.streams ? ' · <span class="pill ok">' + d.streams + ' streaming</span>' : ''}</td>
+    <td style="text-align:right">${d.own ? '' : `<button class="btn sm danger" data-b="${esc(d.ip)}" data-id="${esc(d.deviceId)}" data-n="${esc(d.name)}">Block</button>`}</td></tr>`).join('')}</table>` : '<div class="empty">No device has connected yet.</div>'}</div>
+  <div class="card"><h2>Blocked <span class="pill ${S.blocked.length ? 'bad' : ''}">${S.blocked.length}</span></h2>
+  ${S.blocked.map(b => `<div class="row"><div class="grow"><div class="t">${esc(b.label || b.ip)}</div><div class="s">${esc(b.ip)}${b.deviceId ? ' · id ' + esc(b.deviceId.slice(0, 12)) + '…' : ''} · since ${new Date(b.at).toLocaleString()}</div></div>
+     <button class="btn sm" data-u="${esc(b.ip)}" data-id="${esc(b.deviceId)}">Unblock</button></div>`).join('') || '<div class="empty" style="padding:10px">Nobody is blocked.</div>'}
+  <div class="toolbar" style="margin:12px 0 0"><input class="txt" id="addIp" placeholder="Block an address, e.g. 192.168.1.23" style="width:280px"><button class="btn red" id="addBlock">Block</button></div></div>
+  <div class="card"><h2>Recent requests from apps</h2>${S.activity.length ? `<table>${S.activity.map(a => `<tr><td class="mono" style="color:var(--mut)">${new Date(a.at).toLocaleTimeString()}</td><td class="mono">${esc(a.from)}</td><td class="mono">${esc(a.what)}</td><td style="color:var(--mut)">${esc(a.agent)}</td></tr>`).join('')}</table>` : '<div class="empty" style="padding:10px">Nothing yet.</div>'}</div>`;
+  m.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (confirm('Block ' + (b.dataset.n || b.dataset.b) + ' (' + b.dataset.b + ')?')) act(() => api('/devices/block', { ip: b.dataset.b, deviceId: b.dataset.id, label: b.dataset.n }), 'Blocked'); });
+  m.querySelectorAll('[data-u]').forEach(b => b.onclick = () => act(() => api('/devices/unblock', { ip: b.dataset.u, deviceId: b.dataset.id }), 'Unblocked'));
+  $('#addBlock', m).onclick = () => { const v = $('#addIp', m).value.trim(); if (v) act(() => api('/devices/block', { ip: v }), 'Blocked'); };
+}
+
+// ------------------------------------------------------------------------------------------------ this PC
+function rPc(m) {
+  const p = S.pc, st = p.settings;
+  const ramUsed = p.ramTotalMb - p.ramFreeMb, ramPct = p.ramTotalMb ? ramUsed / p.ramTotalMb * 100 : 0;
+  const heapPct = p.heapMaxMb ? p.heapUsedMb / p.heapMaxMb * 100 : 0, diskPct = p.diskTotalGb ? (p.diskTotalGb - p.diskFreeGb) / p.diskTotalGb * 100 : 0;
+  const memOpts = [512, 1024, 2048, 3072, 4096, 6144, 8192].filter(v => v <= Math.max(1024, p.ramTotalMb * .75));
+  m.innerHTML = `<h1>This PC</h1><p class="sub">${esc(p.computer)} · ${esc(p.os)}</p>
+  <div class="grid">
+   <div class="card"><h2>Processor</h2><div class="big">${p.cpuLoad < 0 ? '–' : p.cpuLoad + '%'}</div><div class="s" style="color:var(--mut);margin-bottom:8px">${esc(p.cpu)} · ${p.cores} threads</div>
+     <div class="bar"><b style="width:${Math.max(0, p.cpuLoad)}%"></b></div><div class="s" style="color:var(--mut);font-size:12px;margin-top:6px">REFA3Y itself: ${p.appCpu < 0 ? '–' : p.appCpu + '%'}</div></div>
+   <div class="card"><h2>Memory</h2><div class="big">${gb(ramUsed)} <span style="font-size:14px;color:var(--mut)">of ${gb(p.ramTotalMb)}</span></div>
+     <div class="bar" style="margin:8px 0"><b style="width:${ramPct}%"></b></div><div style="color:var(--mut);font-size:12px">REFA3Y uses ${p.heapUsedMb} MB of its ${p.heapMaxMb} MB limit</div><div class="bar green" style="margin-top:6px"><b style="width:${heapPct}%"></b></div></div>
+   <div class="card"><h2>Storage</h2><div class="big">${p.diskFreeGb} GB <span style="font-size:14px;color:var(--mut)">free of ${p.diskTotalGb}</span></div><div class="bar" style="margin:8px 0"><b style="width:${diskPct}%"></b></div>
+     <div class="mono" style="color:var(--mut);word-break:break-all">${esc(p.dataDir)}</div></div>
+  </div>
+  <div class="grid">
+   <div class="card"><h2>Performance</h2>
+     <div style="margin-bottom:14px"><div class="seg" id="prof">${[['low', 'Low-end PC'], ['balanced', 'Balanced'], ['high', 'Powerful PC']].map(([k, l]) => `<button data-p="${k}" class="${st.profile === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+       <div style="color:var(--mut);font-size:12px;margin-top:6px">${st.profile === 'custom' ? 'Custom settings.' : 'Sets the options below for you.'}</div></div>
+     <div class="row"><div class="grow"><div class="t">Hidden browser pages at once</div><div class="s">Streaming servers use Edge/Chrome in the background. Fewer = lighter on RAM.</div></div>
+       <select id="browsers">${[1, 2, 3, 4].map(n => `<option ${n === st.browsers ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+     <div class="row"><div class="grow"><div class="t">Load all sources at start</div><div class="s">Faster first Play, uses more RAM during the first minute.</div></div>${sw(st.warmUp, 'data-s="warmUp"')}</div>
+     <div class="row"><div class="grow"><div class="t">Look up the next episode in advance</div><div class="s">Starts "next episode" at once, uses more network.</div></div>${sw(st.prefetch, 'data-s="prefetch"')}</div>
+     <div class="row"><div class="grow"><div class="t">Open this panel when REFA3Y starts</div></div>${sw(st.panelOnStart, 'data-s="panelOnStart"')}</div>
+     <div class="row"><div class="grow"><div class="t">Memory limit for REFA3Y</div><div class="s">${p.canEditMemory ? 'Currently ' + (p.xmxConfigMb || p.heapMaxMb) + ' MB. Applies after a restart.' : 'Only in the REFA3Y.exe build.'}</div></div>
+       <select id="mem" ${p.canEditMemory ? '' : 'disabled'}>${memOpts.map(v => `<option value="${v}" ${v === p.xmxConfigMb ? 'selected' : ''}>${v >= 1024 ? v / 1024 + ' GB' : v + ' MB'}</option>`).join('')}</select></div>
+   </div>
+   <div class="card"><h2>Tools &amp; network</h2><div class="kv">
+     <div>Video converter</div><div>${p.ffmpeg ? '<span class="pill ok">ready</span>' : '<span class="pill warn">preparing…</span>'}</div>
+     <div>Browser</div><div>${p.browser ? '<span class="pill ok">found</span> <span class="s mono" style="color:var(--mut)">' + esc(p.browser.split('\\').slice(-3).join('\\')) + '</span>' : '<span class="pill bad">none - streaming servers are off</span>'}</div>
+     <div>Java</div><div class="mono">${esc(p.java)}</div>
+     <div>Running for</div><div>${p.uptimeMin < 90 ? p.uptimeMin + ' min' : (p.uptimeMin / 60).toFixed(1) + ' h'} · ${p.threads} threads</div>
+     <div>REFA3Y</div><div class="mono">${esc(p.lan)}</div>
+     <div>Jellyfin apps</div><div class="mono">${p.jellyfin.map(esc).join('<br>') || esc(p.lan.replace(/:\d+$/, ':' + p.jellyfinPort))}</div></div>
+     <div class="toolbar" style="margin:16px 0 0"><button class="btn" id="restart" ${p.canRestart ? '' : 'disabled'}>Restart REFA3Y</button><button class="btn danger" id="quit">Quit REFA3Y</button></div></div>
+  </div>`;
+  m.querySelectorAll('#prof button').forEach(b => b.onclick = () => act(() => api('/pc/settings', { profile: b.dataset.p }), 'Profile applied'));
+  $('#browsers', m).onchange = e => act(() => api('/pc/settings', { browsers: +e.target.value }), 'Saved');
+  m.querySelectorAll('input[data-s]').forEach(i => i.onchange = () => act(() => api('/pc/settings', { [i.dataset.s]: i.checked }), 'Saved'));
+  $('#mem', m).onchange = e => act(() => api('/pc/settings', { memoryMb: +e.target.value }).then(r => ({ message: r.note })));
+  $('#restart', m).onclick = () => { if (confirm('Restart REFA3Y? Playback stops for about 15 seconds.')) api('/pc/restart', {}).then(() => { toast('Restarting… this window closes; the panel reopens by itself'); }).catch(e => toast(e.message)); };
+  $('#quit', m).onclick = () => { if (confirm('Quit REFA3Y? Your TVs and phones will lose the server.')) api('/pc/quit', {}).then(() => toast('REFA3Y is closing')).catch(e => toast(e.message)); };
+}
+
+refresh(true);
+setInterval(refresh, 2500);
+</script>
+</body>
+</html>

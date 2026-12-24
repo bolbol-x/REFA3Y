@@ -7,7 +7,7 @@ if /i not "%~1"=="_inner" (
   cmd /k ""%~f0" _inner %*"
   exit /b
 )
-shift
+shift /1
 setlocal EnableExtensions
 cd /d "%~dp0"
 title CloudStreamPC
@@ -43,13 +43,11 @@ echo    https://adoptium.net/temurin/releases/?version=17
 echo.
 goto :end
 
-rem ---- 2. Build on first run (or when called as: run.bat rebuild) --------------------
+rem ---- 2. Build (only what changed - takes seconds when nothing did) -----------------
 :build
 set "APP=build\install\CloudStreamPC\bin\CloudStreamPC.bat"
-if /i "%~1"=="rebuild" if exist "build\install" rmdir /s /q "build\install"
-if exist "%APP%" goto :run
-echo Building CloudStreamPC - first run needs internet and takes a few minutes...
-call gradlew.bat installDist --console=plain
+echo Checking for changes and building if needed - the first build takes a few minutes...
+call "%~dp0gradlew.bat" installDist --console=plain -q
 if errorlevel 1 goto :buildfail
 if not exist "%APP%" goto :buildfail
 goto :run
