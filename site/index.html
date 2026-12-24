@@ -29,6 +29,12 @@ a{color:inherit;text-decoration:none}
 #top .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;font-size:18px;color:#fff}
 #top .mk{width:20px;height:28px;display:block}
 #top .sp{flex:1}
+#top .live{color:var(--dim);font-size:13px;margin-right:auto}
+#top .live:hover{color:#fff}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:12px 0}
+.shot{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0}
+.shot img{width:100%;height:auto;display:block;border-radius:8px;background:#0a0a0c}
+.shot figcaption{color:var(--dim);font-size:13px;margin-top:8px}
 #top .btn{padding:8px 14px;font-size:14px}
 main#view{padding:26px 34px 40px;max-width:1240px}
 h1{font-size:30px;margin:6px 0 6px;line-height:1.2}h2{font-size:19px;margin:28px 0 10px}
@@ -133,6 +139,7 @@ footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--l
   <header id="top">
     <a class="brand" href="#/" aria-label="REFA3Y home"><svg class="mk" viewBox="0 0 104 140"><use href="#refa-mark"/></svg><span>REFA3Y</span></a>
     <span class="sp"></span>
+    <a class="live" href="https://refa3y.vercel.app" target="_blank" rel="noopener">Live site: refa3y.vercel.app</a>
     <a class="btn" href="#/demo">Try the demo</a>
   </header>
   <main id="view"></main>
@@ -181,6 +188,10 @@ function foot(){return '<footer>REFA3Y is a generic player. It hosts and distrib
 var pages={};
 pages.home=function(){
  return '<section class="hero"><h1>Your own streaming server</h1><p class="lead">REFA3Y runs on your Windows PC and serves your movies and shows to every device on your home network: a browser on your phone or laptop, or a TV with a Jellyfin app. It finds sources from extensions, repositories and embed servers, and plays them in one place.</p><a class="btn" href="#/demo">Try the interactive demo</a><a class="btn ghost" href="#/video">Watch the video</a><a class="btn ghost" href="#/download">Download</a></section>'+
+        '<h2>Screenshots</h2><div class="shots">'+
+ '<figure class="shot"><img src="img/refa3y-android-home.jpg" alt="REFA3Y on Android: home with Marvel, DC, Disney and Cartoons" loading="lazy"><figcaption>REFA3Y on an Android phone: home screen, collections and the address to open on other devices.</figcaption></figure>'+
+ '<figure class="shot"><img src="img/refa3y-extensions.png" alt="REFA3Y extensions list" loading="lazy"><figcaption>Extensions and scrapers, each with its own switch and an Add Repo button.</figcaption></figure>'+
+ '<figure class="shot"><img src="img/refa3y-repositories.png" alt="REFA3Y installed repositories" loading="lazy"><figcaption>Installed repositories and Stremio addons, with a remove button for each.</figcaption></figure></div>'+
  '<h2>Try it: pick a title</h2><div class="grid">'+D.slice(0,12).map(card).join('')+'</div>'+
  '<h2>What you get</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">'+FEATS.map(function(f){return '<div class="panel feat" style="margin:0"><b>'+f[0]+'</b><p>'+f[1]+'</p></div>'}).join('')+'</div>'+foot();
 };
@@ -201,6 +212,7 @@ pages.title=function(i){
 pages.video=function(){return page('Watch the video','A 40-second animated walkthrough of how REFA3Y reaches your devices.','<div class="panel" style="padding:12px"><div class="stage" id="stage"></div><div class="cap" id="cap"></div><div style="margin-top:10px"><button class="btn" id="vp">Pause</button><button class="btn ghost" id="vn">Next</button><button class="btn ghost" id="vr">Restart</button></div><p class="status">This is an animated illustration, not a screen recording.</p></div>')+foot()};
 pages.extensions=function(){
  return page('Extensions and repositories','Everything REFA3Y ships with, and the sources you can add yourself. Each one can be switched on or off in the app.',
+ '<div class="shots"><figure class="shot"><img src="img/refa3y-extensions.png" alt="REFA3Y extensions list" loading="lazy"><figcaption>The extensions list in the app.</figcaption></figure><figure class="shot"><img src="img/refa3y-repositories.png" alt="REFA3Y installed repositories" loading="lazy"><figcaption>Installed repositories in the app.</figcaption></figure></div>'+
  '<h2>Embed servers (playable streams)</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>ID</th><th>Notes</th></tr>'+
  '<tr><td>VidSrc Direct <span class="tag">first</span></td><td><code>buzz</code></td><td>Tried first by Auto. Direct HLS links through the built-in proxy.</td></tr>'+
  '<tr><td>2Embed Streamer</td><td><code>2embed</code></td><td>Looked up by IMDb id.</td></tr>'+
@@ -237,6 +249,7 @@ pages.download=function(){
  return page('Download','REFA3Y has two parts: the server app for your PC and the Android app.',
  '<h2>PC app (Windows 10 or 11)</h2><div class="panel"><ol style="margin:0;padding-left:20px;color:#cfcfd6"><li>Install Java 17 or newer (for example Temurin 17).</li><li>Get the project folder (source code): the GitHub link appears here once it is published; until then, use Message us and ask for the zip.</li><li>Double-click <code>run.bat</code>. The first start builds the app (1-2 minutes).</li><li>Wait for "CloudStreamPC is running!" and open <code>http://localhost:8787</code> on the PC, or the network address it shows on other devices.</li></ol></div>'+
  '<h2>Android app</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">The Android app is in the project folder under <code>android/</code>. Build it with Android Studio. A prebuilt APK is not hosted on this site yet.</p></div>'+
+ '<h2>Live site</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">This website: <a href="https://refa3y.vercel.app" style="color:#ff6b73">https://refa3y.vercel.app</a>. It is a demo and launcher page; the server runs on your PC.</p></div>'+
  '<h2>Jellyfin apps (TV)</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">Add a Jellyfin server with the PC address and port 8096. Use the PIN if you have set one.</p></div>')+foot();
 };
 pages.contact=function(){
