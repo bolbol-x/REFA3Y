@@ -22,10 +22,10 @@ object RepositoryManager {
 
     /** First one is mandatory; order matters. */
     val SEED_URLS = listOf(
-        "https://raw.githubusercontent.com/recloudstream/cloudstream-extensions/master/repo.json",
-        "https://raw.githubusercontent.com/Consu93/Cloudstream-Extensions/master/repo.json",
-        "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/repo.json",
-        "https://raw.githubusercontent.com/likdev256/cloudstream-extensions/master/repo.json"
+        // Hexated providers repository (64 entries in its list; the old master/repo.json URL is gone)
+        "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/builds/plugins.json",
+        // Mega repository (bundles the other repos; uninstall what you do not need)
+        "https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json"
     )
 
     /** The official CloudStream repo moved here (the old cloudstream-extensions URL is gone). Added once, never re-added if removed. */
