@@ -11,31 +11,6 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,"Segoe UI",Roboto,Arial,sans-serif}
 a{color:inherit;text-decoration:none}
-#side{position:fixed;left:0;top:0;bottom:0;width:88px;background:#000;border-right:1px solid #161619;display:flex;flex-direction:column;align-items:center;padding:18px 0 14px;z-index:20}
-#side .mark{display:block;width:30px;margin:2px 0 26px;transition:transform .35s,filter .35s}
-#side .mark:hover{transform:scale(1.12) rotate(-3deg);filter:drop-shadow(0 0 10px rgba(229,9,20,.7))}
-#side .mark svg{width:100%;height:auto;display:block}
-#nav{display:flex;flex-direction:column;align-items:center;gap:8px;flex:1;width:100%;overflow-y:auto;overflow-x:visible}
-#nav a{position:relative;display:grid;place-items:center;width:52px;height:50px;flex:0 0 auto;border-radius:12px;color:#cfcfd6;transition:transform .25s,color .2s,background .2s}
-#nav a:hover{background:rgba(255,255,255,.08);color:#fff;transform:scale(1.1)}
-#nav a.on{color:#fff}
-#nav a.on:after{content:"";position:absolute;left:50%;bottom:2px;width:26px;height:3px;margin-left:-13px;border-radius:3px;background:var(--red)}
-#nav .ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-#nav .gap{flex:1;min-height:8px}
-#nav .tip{position:absolute;left:calc(100% + 12px);top:50%;transform:translate(-6px,-50%);padding:6px 11px;border-radius:8px;background:var(--bg3);border:1px solid var(--line);font-size:.82rem;font-weight:600;white-space:nowrap;color:#fff;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:30}
-#nav a:hover .tip{opacity:1;transform:translate(0,-50%)}
-#shell{margin-left:88px;min-height:100vh}
-#top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:14px;padding:12px 34px;background:linear-gradient(#000,rgba(0,0,0,.88));border-bottom:1px solid #161619}
-#top .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;font-size:18px;color:#fff}
-#top .mk{width:20px;height:28px;display:block}
-#top .sp{flex:1}
-#top .live{color:var(--dim);font-size:13px;margin-right:auto}
-#top .live:hover{color:#fff}
-.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:12px 0}
-.shot{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px;margin:0}
-.shot img{width:100%;height:auto;display:block;border-radius:8px;background:#0a0a0c}
-.shot figcaption{color:var(--dim);font-size:13px;margin-top:8px}
-#top .btn{padding:8px 14px;font-size:14px}
 main#view{padding:26px 34px 40px;max-width:1240px}
 h1{font-size:30px;margin:6px 0 6px;line-height:1.2}h2{font-size:19px;margin:28px 0 10px}
 .lead{color:var(--dim);max-width:760px}
@@ -91,15 +66,7 @@ code{background:#0a0a0c;border:1px solid var(--line);border-radius:6px;padding:1
 label{display:block;color:var(--dim);font-size:13px}
 footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--line);padding-top:14px;max-width:760px}
 @media(max-width:820px){
- #side{top:auto;left:0;right:0;bottom:0;width:auto;height:64px;flex-direction:row;padding:0 6px;border-right:0;border-top:1px solid #161619}
- #side .mark{display:none}
- #nav{flex-direction:row;justify-content:space-around;gap:0;overflow-x:auto;overflow-y:hidden}
- #nav a{width:44px;height:52px;flex:0 0 44px}
- #nav .tip{display:none}
- #nav .gap{display:none}
- #shell{margin-left:0;padding-bottom:76px}
  main#view{padding:18px}
- #top{padding:10px 16px}
 }
 /* 1.2: collection browser */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:12px 0 26px}
@@ -112,6 +79,54 @@ footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--l
 .tools input:focus{outline:none;border-color:#e50914}
 .tools .count{color:#9a9aa6;font-size:13px}
 .card{transition:transform .15s}.card:hover{transform:translateY(-3px)}
+/* 1.3: Reezn-style layout (top navigation, hero, stats, FAQ) */
+#top{position:sticky;top:0;z-index:30;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-bottom:1px solid #161619}
+#top .bar{max-width:1240px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:22px}
+#top .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:2px;font-size:18px;color:#fff;flex:0 0 auto}
+#top .mk{width:20px;height:28px;display:block}
+#topnav{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+#topnav::-webkit-scrollbar{display:none}
+#topnav a{padding:8px 12px;border-radius:8px;color:#cfcfd6;font-weight:600;font-size:14px;white-space:nowrap}
+#topnav a:hover{background:rgba(255,255,255,.07);color:#fff}
+#topnav a.on{color:#fff;background:rgba(229,9,20,.14);box-shadow:inset 0 -2px 0 var(--red)}
+#top .dl{padding:9px 16px;font-size:14px;flex:0 0 auto}
+main#view{margin:0 auto;padding:22px 24px 48px;max-width:1240px}
+.hero2{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:30px 0 8px}
+.eyebrow{display:inline-block;color:#ff6b72;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;margin-bottom:10px}
+.hero2 h1{font-size:46px;line-height:1.06;margin:0 0 14px;letter-spacing:-.6px}
+.hero2 .lead{font-size:17px;max-width:620px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0 18px}
+.cta .btn{padding:13px 22px;font-size:15px}
+.badges{list-style:none;padding:0;margin:0;display:flex;gap:8px;flex-wrap:wrap}
+.badges li{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:#d6d6de;background:var(--bg2)}
+.phone{justify-self:center;width:270px;height:540px;border-radius:40px;background:#0b0b0e;border:9px solid #1d1d23;box-shadow:0 30px 80px rgba(229,9,20,.2);padding:18px 14px;overflow:hidden}
+.phone .notch{width:90px;height:20px;border-radius:12px;background:#1d1d23;margin:0 auto 14px}
+.ph-h{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:1.5px;font-size:13px;margin-bottom:12px}
+.ph-h svg{width:14px;height:19px}
+.ph-tile{height:96px;border-radius:12px;margin-bottom:10px;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;font-weight:800;font-size:16px;color:#fff;text-shadow:0 1px 6px #000}
+.ph-marvel{background:linear-gradient(120deg,#8a0a12,#e50914)}
+.ph-dc{background:linear-gradient(120deg,#0b2a5a,#1e5fbf)}
+.ph-disney{background:linear-gradient(120deg,#3b1a6b,#8b5cf6)}
+.ph-cartoon{background:linear-gradient(120deg,#0f5b3a,#22c55e)}
+.ph-bar{height:4px;border-radius:4px;background:#2a2a31;margin:14px 2px 0;overflow:hidden}
+.ph-bar i{display:block;height:100%;width:42%;background:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 4px}
+.stats div{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px}
+.stats b{display:block;font-size:26px}
+.stats span{color:var(--dim);font-size:13px}
+.steps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;list-style:none;padding:0;margin:12px 0;counter-reset:s}
+.steps li{counter-increment:s;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px 16px 16px 58px;position:relative}
+.steps li:before{content:counter(s);position:absolute;left:14px;top:14px;width:30px;height:30px;border-radius:50%;background:var(--red);display:grid;place-items:center;font-weight:800}
+.steps b{display:block;margin-bottom:4px}
+.steps span{color:var(--dim);font-size:14px}
+details.faq{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
+details.faq summary{cursor:pointer;font-weight:700}
+details.faq p{color:var(--dim);margin:10px 0 0}
+.info td:first-child{color:var(--dim);width:190px}
+.final{margin-top:44px;background:radial-gradient(800px 260px at 50% 0%,#4a0b12,#000 70%);border:1px solid var(--line);border-radius:16px;padding:32px;text-align:center}
+.final h2{margin-top:0}
+@media (max-width:900px){.hero2{grid-template-columns:1fr}.phone{display:none}.stats{grid-template-columns:repeat(2,1fr)}.hero2 h1{font-size:34px}}
+@media (max-width:600px){#top .bar{flex-wrap:wrap;gap:10px;padding:10px 14px}#top .dl{display:none}main#view{padding:18px 14px 40px}}
 </style>
 </head>
 <body>
@@ -130,31 +145,25 @@ footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--l
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/></symbol>
  </defs>
 </svg>
-<aside id="side">
-  <a class="mark" href="#/" aria-label="REFA3Y home"><svg viewBox="0 0 104 140"><use href="#refa-mark"/></svg></a>
-  <nav id="nav" aria-label="Main">
-    <a href="#/marvel" data-r="marvel" aria-label="Marvel"><svg class="ico"><use href="#i-movies"/></svg><span class="tip">Marvel</span></a>
-    <a href="#/dc" data-r="dc" aria-label="DC"><svg class="ico"><use href="#i-tv"/></svg><span class="tip">DC</span></a>
-    <a href="#/disney" data-r="disney" aria-label="Disney"><svg class="ico"><use href="#i-film"/></svg><span class="tip">Disney</span></a>
-    <a href="#/cartoon" data-r="cartoon" aria-label="Cartoons"><svg class="ico"><use href="#i-layers"/></svg><span class="tip">Cartoons</span></a>
-    <span class="gap"></span>
-    <a href="#/demo" data-r="demo" aria-label="Interactive demo"><svg class="ico"><use href="#i-play"/></svg><span class="tip">Interactive demo</span></a>
-    <a href="#/video" data-r="video" aria-label="Watch the video"><svg class="ico"><use href="#i-film"/></svg><span class="tip">Watch the video</span></a>
-    <a href="#/extensions" data-r="extensions" aria-label="Extensions and repos"><svg class="ico"><use href="#i-layers"/></svg><span class="tip">Extensions and repos</span></a>
-    <a href="#/about" data-r="about" aria-label="What REFA3Y does"><svg class="ico"><use href="#i-info"/></svg><span class="tip">What REFA3Y does</span></a>
-    <a href="#/download" data-r="download" aria-label="Download"><svg class="ico"><use href="#i-download"/></svg><span class="tip">Download</span></a>
-    <a href="#/contact" data-r="contact" aria-label="Message us"><svg class="ico"><use href="#i-mail"/></svg><span class="tip">Message us</span></a>
-  </nav>
-</aside>
-<div id="shell">
-  <header id="top">
+<header id="top">
+  <div class="bar">
     <a class="brand" href="#/" aria-label="REFA3Y home"><svg class="mk" viewBox="0 0 104 140"><use href="#refa-mark"/></svg><span>REFA3Y</span></a>
-    <span class="sp"></span>
-    <a class="live" href="https://refa3y.vercel.app" target="_blank" rel="noopener">Live site: refa3y.vercel.app</a>
-    <a class="btn" href="#/demo">Try the demo</a>
-  </header>
-  <main id="view"></main>
-</div>
+    <nav id="topnav" aria-label="Main">
+      <a href="#/" data-r="home">Home</a>
+      <a href="#/marvel" data-r="marvel">Marvel</a>
+      <a href="#/dc" data-r="dc">DC</a>
+      <a href="#/disney" data-r="disney">Disney</a>
+      <a href="#/cartoon" data-r="cartoon">Cartoons</a>
+      <a href="#/demo" data-r="demo">Demo</a>
+      <a href="#/video" data-r="video">Video</a>
+      <a href="#/extensions" data-r="extensions">Extensions</a>
+      <a href="#/about" data-r="about">About</a>
+      <a href="#/contact" data-r="contact">Message us</a>
+    </nav>
+    <a class="btn dl" href="#/download">Download</a>
+  </div>
+</header>
+<main id="view"></main>
 <script>
 var DEMO='https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4';
 var D=[
@@ -756,7 +765,7 @@ var D=[
 ];
 var SRC=[['auto','Auto (fastest)'],['buzz','VidSrc Direct'],['2embed','2Embed Streamer'],['vidsrcsh','VidSrc.sh'],['vidsrcto','VidSrc.to'],['multiembed','MultiEmbed'],['autoembed','AutoEmbed'],['vidlink','VidLink Pro']];
 var FEATS=[
-['Runs on your PC','One Windows app: the web player, the control panel and a Jellyfin server, started with run.bat.'],
+['Runs on your PC','One app for Windows and Linux: the web player, the control panel and a Jellyfin server.'],
 ['Any device on your Wi-Fi','Open it in a phone, tablet or laptop browser. The library and watch progress are shared.'],
 ['Sources you choose','JavaScript extensions, repositories, Stremio addons and embed servers, merged into one card per title.'],
 ['Auto source race','Auto tries the sources in parallel and plays the first that works. Repeat plays of a title took about 0.3 s in PC tests.'],
@@ -764,7 +773,7 @@ var FEATS=[
 ['PIN and control panel','Lock it with a PIN, block devices, and manage sources, what is playing and PC specs (own PC only).']
 ];
 var SCENES=[
-['Start it on your PC','Double-click run.bat. The first start builds the app (1-2 minutes); later starts open in seconds.',1,0,0],
+['Install it on your PC','Run the Windows installer or the Arch package, then start REFA3Y from the Start menu or your app launcher.',1,0,0],
 ['Open it on the host','The PC opens REFA3Y at localhost:8787 and shows its network address on the screen.',1,0,0],
 ['Connect a phone or laptop','On the same Wi-Fi, type that address into any browser. Same library, same watch progress.',1,1,0],
 ['Watch on the TV','A Jellyfin app on the TV connects to port 8096 with the same PIN and streams from the PC.',1,0,1],
@@ -778,13 +787,29 @@ function page(title,lead,body){return '<h1>'+title+'</h1><p class="lead">'+lead+
 function foot(){return '<footer>REFA3Y is a generic player. It hosts and distributes no content. Use only sources you are allowed to use. This website is a demo; the streaming server runs on your own PC, not on this site.</footer>'}
 var pages={};
 pages.home=function(){
- return '<section class="hero"><h1>Your own streaming server</h1><p class="lead">REFA3Y runs on your Windows PC and serves your movies and shows to every device on your home network: a browser on your phone or laptop, or a TV with a Jellyfin app. It finds sources from extensions, repositories and embed servers, and plays them in one place.</p><a class="btn" href="#/demo">Try the interactive demo</a><a class="btn ghost" href="#/video">Watch the video</a><a class="btn ghost" href="#/download">Download</a></section>'+
-        '<h2>Screenshots</h2><div class="shots">'+
- '<figure class="shot"><img src="img/refa3y-android-home.jpg" alt="REFA3Y on Android: home with Marvel, DC, Disney and Cartoons" loading="lazy"><figcaption>REFA3Y on an Android phone: home screen, collections and the address to open on other devices.</figcaption></figure>'+
- '<figure class="shot"><img src="img/refa3y-extensions.png" alt="REFA3Y extensions list" loading="lazy"><figcaption>Extensions and scrapers, each with its own switch and an Add Repo button.</figcaption></figure>'+
- '<figure class="shot"><img src="img/refa3y-repositories.png" alt="REFA3Y installed repositories" loading="lazy"><figcaption>Installed repositories and Stremio addons, with a remove button for each.</figcaption></figure></div>'+
- '<h2>Browse</h2><div class="tiles">'+COLLS.map(function(c){return '<a class="tile" href="#/'+c.r+'"><b>'+c.n+'</b><span>'+D.filter(function(x){return x.c===c.k}).length+' titles</span><em>'+c.d+'</em></a>'}).join('')+'</div>'+
- '<h2>What you get</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">'+FEATS.map(function(f){return '<div class="panel feat" style="margin:0"><b>'+f[0]+'</b><p>'+f[1]+'</p></div>'}).join('')+'</div>'+foot();
+  var n=D.length;
+  function phone(){return '<div class="phone" aria-hidden="true"><div class="notch"></div><div class="ph-h"><svg viewBox="0 0 104 140"><use href="#refa-mark"/></svg>REFA3Y</div><div class="ph-tile ph-marvel">Marvel</div><div class="ph-tile ph-dc">DC</div><div class="ph-tile ph-disney">Disney</div><div class="ph-tile ph-cartoon">Cartoons</div><div class="ph-bar"><i></i></div></div>'}
+  var hero='<section class="hero2"><div><span class="eyebrow">Self-hosted streaming for Windows and Linux</span>'+
+    '<h1>Your own streaming server, on every screen in your home</h1>'+
+    '<p class="lead">REFA3Y runs on your PC and streams your library to phones, tablets, laptops and Jellyfin TV apps on the same Wi-Fi. One library, one watch history, and no sign-up.</p>'+
+    '<div class="cta"><a class="btn" href="#/download">Download REFA3Y</a><a class="btn ghost" href="#/demo">Try the demo</a><a class="btn ghost" href="#/video">See how it works</a></div>'+
+    '<ul class="badges"><li>No account</li><li>PIN lock</li><li>Jellyfin for TV apps</li><li>Runs on your PC</li></ul></div>'+phone()+'</section>';
+  var chips='<div class="chips" style="margin-top:6px">'+[['#/marvel','Marvel'],['#/dc','DC'],['#/disney','Disney'],['#/cartoon','Cartoons'],['#/extensions','Extensions and repos'],['#/about','What it does'],['#/demo','Interactive demo']].map(function(c){return '<a class="chip" href="'+c[0]+'">'+c[1]+'</a>'}).join('')+'</div>';
+  var stats='<div class="stats"><div><b>'+n+'</b><span>titles in the catalogue</span></div><div><b>4</b><span>collections</span></div><div><b>0</b><span>accounts needed</span></div><div><b>1.2.0</b><span>current version</span></div></div>';
+  var browse='<h2>Browse the collections</h2><div class="tiles">'+COLLS.map(function(c){return '<a class="tile" href="#/'+c.r+'"><b>'+c.n+'</b><span>'+D.filter(function(x){return x.c===c.k}).length+' titles</span><em>'+c.d+'</em></a>'}).join('')+'</div>';
+  var feats='<h2>What you get</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">'+FEATS.map(function(f){return '<div class="panel feat"><b>'+f[0]+'</b><p>'+f[1]+'</p></div>'}).join('')+'</div>';
+  var steps='<h2>How it works</h2><ol class="steps">'+SCENES.map(function(x){return '<li><b>'+x[0]+'</b><span>'+x[1]+'</span></li>'}).join('')+'</ol>';
+  var info='<h2>Information desk</h2><div class="panel info" style="padding:6px 14px"><table>'+
+    [['App','REFA3Y'],['Version','1.2.0'],['Windows','Installer (REFA3Y-setup-1.2.0.exe). Needs Java 17 or newer.'],['Linux','Arch package (refa3y-1.2.0-1-x86_64.pkg.tar.zst). Needs Java 17 or newer.'],['Other devices','Any browser on the same Wi-Fi, and Jellyfin-compatible TV and Android apps.'],['Accounts','None. An optional PIN locks the app.'],['Content','You choose the sources. REFA3Y hosts nothing.'],['Source code','github.com/bolbol-x/REFA3Y']].map(function(r){return '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>';
+  var news='<h2>What is new in 1.2.0</h2><div class="panel"><ul style="margin:0;padding-left:20px;color:#cfcfd6"><li>Windows installer and an Arch Linux package.</li><li>Marvel, DC, Disney and Cartoons collections, grouped by franchise, with search.</li><li>Home browses the collections. The Movies, TV Shows and Watched pages were removed.</li><li>Faster sources and the fixes from 1.1 are included.</li></ul></div>';
+  var faq=[['Does REFA3Y host or sell content?','No. REFA3Y is a player and server. It hosts nothing, and you choose which sources to use.'],
+    ['Do I need an account?','No. There is no sign-up. You can add a PIN to lock the app.'],
+    ['Which devices can watch?','Any browser on the same Wi-Fi. Jellyfin-compatible TV and Android apps can connect on port 8096.'],
+    ['Does the PC have to stay on?','Yes. The PC is the server, so it must be on and running REFA3Y for other devices to stream.'],
+    ['Why is the first start of a title slow?','The first lookup checks the sources, which can take from a few seconds to about 25 seconds. In PC tests, repeat plays of the same title took about 0.3 to 0.4 seconds.']];
+  var faqH='<h2>Questions</h2>'+faq.map(function(f){return '<details class="faq"><summary>'+f[0]+'</summary><p>'+f[1]+'</p></details>'}).join('');
+  var fin='<div class="final"><h2>Get REFA3Y 1.2.0</h2><p class="lead" style="margin:0 auto 18px">Windows installer and Arch Linux package, with SHA256 checksums on the release page.</p><div class="cta" style="justify-content:center"><a class="btn" href="#/download">Download</a><a class="btn ghost" href="https://github.com/bolbol-x/REFA3Y/releases/tag/v1.2" target="_blank" rel="noopener">Release notes on GitHub</a></div></div>';
+  return hero+chips+stats+browse+feats+steps+info+news+faqH+fin+foot();
 };
 var COLLS=[{k:'marvel',r:'marvel',n:'Marvel',d:'Movies and series, by franchise'},{k:'dc',r:'dc',n:'DC',d:'Movies and series, by franchise'},{k:'disney',r:'disney',n:'Disney',d:'Disney, Pixar, Star Wars and more'},{k:'cartoon',r:'cartoon',n:'Cartoons',d:'Cartoons, anime and animated films'}];
 function collPage(key){
@@ -827,8 +852,7 @@ pages.title=function(i){
 pages.video=function(){return page('Watch the video','A 40-second animated walkthrough of how REFA3Y reaches your devices.','<div class="panel" style="padding:12px"><div class="stage" id="stage"></div><div class="cap" id="cap"></div><div style="margin-top:10px"><button class="btn" id="vp">Pause</button><button class="btn ghost" id="vn">Next</button><button class="btn ghost" id="vr">Restart</button></div><p class="status">This is an animated illustration, not a screen recording.</p></div>')+foot()};
 pages.extensions=function(){
  return page('Extensions and repositories','Everything REFA3Y ships with, and the sources you can add yourself. Each one can be switched on or off in the app.',
- '<div class="shots"><figure class="shot"><img src="img/refa3y-extensions.png" alt="REFA3Y extensions list" loading="lazy"><figcaption>The extensions list in the app.</figcaption></figure><figure class="shot"><img src="img/refa3y-repositories.png" alt="REFA3Y installed repositories" loading="lazy"><figcaption>Installed repositories in the app.</figcaption></figure></div>'+
- '<h2>Embed servers (playable streams)</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>ID</th><th>Notes</th></tr>'+
+  '<h2>Embed servers (playable streams)</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>ID</th><th>Notes</th></tr>'+
  '<tr><td>VidSrc Direct <span class="tag">first</span></td><td><code>buzz</code></td><td>Tried first by Auto. Direct HLS links through the built-in proxy.</td></tr>'+
  '<tr><td>2Embed Streamer</td><td><code>2embed</code></td><td>Looked up by IMDb id.</td></tr>'+
  '<tr><td>VidSrc.sh</td><td><code>vidsrcsh</code></td><td>Embed server, movies and TV.</td></tr>'+
@@ -917,7 +941,7 @@ function bindContact(){
 function route(){
  var h=location.hash.replace(/^#\/?/,'');var parts=h.split('/');var name=parts[0]||'home';
  var fn=pages[name]||pages.home;
- document.querySelectorAll('#nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-r')===name||(name==='title'&&a.getAttribute('data-r')==='demo'))});
+ document.querySelectorAll('#topnav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('data-r')===name||(name==='title'&&a.getAttribute('data-r')==='demo'))});
  $('#view').innerHTML=fn(parts[1]);
  window.scrollTo(0,0);
  if(name==='video')startVideo();
