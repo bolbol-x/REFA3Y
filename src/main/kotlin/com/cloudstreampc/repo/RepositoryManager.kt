@@ -22,7 +22,7 @@ object RepositoryManager {
 
     /** First one is mandatory; order matters. */
     val SEED_URLS = listOf(
-        // Verified 2026: these two return 200. The old master/repo.json addresses returned 404.
+        // Verified 2026: these two return 200. The old master/repo.json addresses above returned 404.
         "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/builds/plugins.json",
         "https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json"
     )

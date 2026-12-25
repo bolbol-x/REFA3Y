@@ -86,9 +86,12 @@ object Embeds {
         val o = Utils.json.parseToJsonElement(q) as JsonObject
         val token = (o["t"] as? JsonPrimitive)?.contentOrNull ?: throw IllegalStateException("VidSrc Direct gave no token")
         val servers = ((o["ssr"] as? JsonObject)?.get("servers") as? JsonArray)?.mapNotNull { it as? JsonObject } ?: emptyList()
-        // only the original-language servers (the others are dubs); all of them are asked at once, the first answer wins
-        val ours = servers.filter { (it["lang"] as? JsonPrimitive)?.contentOrNull.isNullOrBlank() }.mapNotNull { (it["ref"] as? JsonPrimitive)?.contentOrNull }
-        if (ours.isEmpty()) throw IllegalStateException("VidSrc Direct has this title only in other languages")
+        // English servers only (tagged en, or untagged); the English ones are all asked at once, the first answer wins
+        fun langOf(s: JsonObject) = (s["lang"] as? JsonPrimitive)?.contentOrNull.orEmpty().trim().lowercase()
+        val english = servers.filter { s -> langOf(s).let { it.isEmpty() || it == "en" || it.startsWith("en-") || it.startsWith("eng") } }
+        LoggerFactory.getLogger("embeds").info("VidSrc Direct languages for ${c.imdb.ifBlank { c.tmdb }}: " + servers.joinToString(", ") { s -> langOf(s).ifEmpty { "(none)" } } + " -> English: ${english.size}")
+        if (english.isEmpty()) throw IllegalStateException("VidSrc Direct has this title only in other languages (server languages: " + servers.joinToString(", ") { s -> langOf(s).ifEmpty { "(none)" } } + ")")
+        val ours = english.mapNotNull { (it["ref"] as? JsonPrimitive)?.contentOrNull }
         val ecs = ExecutorCompletionService<RawLink?>(pool)
         val fs = ours.map { ref -> ecs.submit(Callable<RawLink?> {
             val a = Net.httpSync("https://vidsrc.buzz/pl/api.php?a=play&ref=${Utils.urlEnc(ref)}&t=${Utils.urlEnc(token)}", "GET", mapOf("Referer" to page), null, 15_000)
