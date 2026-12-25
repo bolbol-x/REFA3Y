@@ -10,7 +10,7 @@ import java.util.Base64
 
 object Utils {
     const val APP_NAME = "CloudStreamPC"
-    const val VERSION = "1.3.1"
+    const val VERSION = "1.4.0"
 
     /** One shared Json config: lenient in, compact out, nulls omitted. */
     val json = Json {
