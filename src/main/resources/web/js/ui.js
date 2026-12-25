@@ -209,7 +209,7 @@ function sortGroups(groups, mode, q) {
   const list = groups.map((g, i) => ({ g, i }));
   if (mode === 'az') list.sort((a, b) => a.g.title.localeCompare(b.g.title, 'en', { sensitivity: 'base', numeric: true }) || a.i - b.i);
   else if (mode === 'new') list.sort((a, b) => (b.g.year || 0) - (a.g.year || 0) || a.i - b.i);
-  else if (q) list.sort((a, b) => relevance(a.g, q) - relevance(b.g, q) || (b.g.members.length - a.g.members.length) || a.i - b.i);
+  else if (q) list.sort((a, b) => relevance(a.g, q) - relevance(b.g, q) || ((b.g.pop || 0) - (a.g.pop || 0)) || (b.g.members.length - a.g.members.length) || a.i - b.i);
   return list.map(x => x.g);
 }
 

@@ -31,27 +31,35 @@ object Meta {
     private fun JsonObject.list(k: String) = (this[k] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull } ?: emptyList()
     private fun year(s: String?) = s?.let { Regex("(19|20)\\d{2}").find(it)?.value?.toIntOrNull() }
 
-    /** Movies and series that match [q], best first. */
+    /** Movies and series that match [q]. Each hit carries Cinemeta's popularity figure ("pop"), used to put well-known titles first. */
     suspend fun search(q: String): JsonArray = coroutineScope {
         val enc = Utils.urlEnc(q).replace("+", "%20")
         val jobs = listOf("movie", "series").map { t -> async(Dispatchers.IO) { t to fetch("/catalog/$t/top/search=$enc.json") } }
-        val out = buildJsonArray {
-            for ((t, res) in jobs.awaitAll()) {
-                (res?.get("metas") as? JsonArray)?.take(12)?.forEach { m ->
-                    val o = m as? JsonObject ?: return@forEach
-                    val id = o.s("imdb_id") ?: o.s("id") ?: return@forEach
-                    if (!id.startsWith("tt")) return@forEach
-                    add(buildJsonObject {
-                        put("imdb", id); put("type", t); put("name", o.s("name") ?: return@forEach)
-                        year(o.s("year") ?: o.s("releaseInfo"))?.let { put("year", it) }
-                        o.s("poster")?.let { put("poster", it) }; o.s("background")?.let { put("background", it) }
-                        o.s("imdbRating")?.let { put("rating", it) }
-                    })
-                }
+        val hits = jobs.awaitAll().flatMap { (t, res) ->
+            (res?.get("metas") as? JsonArray)?.take(12)?.mapNotNull { m ->
+                val o = m as? JsonObject ?: return@mapNotNull null
+                val id = o.s("imdb_id") ?: o.s("id") ?: return@mapNotNull null
+                if (!id.startsWith("tt") || o.s("name") == null) return@mapNotNull null
+                Triple(t, id, o)
+            } ?: emptyList()
+        }
+        val pops = hits.map { (t, id, _) -> async(Dispatchers.IO) { popularity(t, id) } }.awaitAll()
+        buildJsonArray {
+            hits.forEachIndexed { i, (t, id, o) ->
+                add(buildJsonObject {
+                    put("imdb", id); put("type", t); put("name", o.s("name") ?: "")
+                    year(o.s("year") ?: o.s("releaseInfo"))?.let { put("year", it) }
+                    o.s("poster")?.let { put("poster", it) }; o.s("background")?.let { put("background", it) }
+                    o.s("imdbRating")?.let { put("rating", it) }
+                    pops[i]?.let { put("pop", it) }
+                })
             }
         }
-        out
     }
+
+    /** Cinemeta's popularity figure for one title (null when Cinemeta has no details for it). Cached like every other Cinemeta call. */
+    private fun popularity(t: String, id: String): Double? =
+        ((fetch("/meta/$t/$id.json")?.get("meta") as? JsonObject)?.get("popularity") as? JsonPrimitive)?.doubleOrNull
 
     /** Cinemeta's "top" catalog (popular titles), 100 per page. */
     suspend fun catalog(type: String, skip: Int = 0, genre: String? = null, kind: String = "top"): List<JsonObject> = withContext(Dispatchers.IO) {

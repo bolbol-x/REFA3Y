@@ -276,7 +276,7 @@ function unifyResults(metas, groups, filter) {
     const hit = groups.filter(g => !used.has(g.id) && g.title.toLowerCase().replace(/[^a-z0-9]+/g, '') === sq && (m.type === 'series' || !m.year || !g.year || Math.abs(g.year - m.year) <= 1));
     hit.forEach(g => used.add(g.id));
     const rank = hit.length ? Math.min(...hit.map(g => g.rank)) : 20 + i;
-    out.push({ id: 'm' + m.imdb, imdb: m.imdb, kind: m.type === 'series' ? 'tv' : 'mv', title: m.name, poster: m.poster || '', year: m.year || null, label: m.type === 'series' ? 'TV Series' : 'Movie', seasons: [], members: hit.flatMap(g => g.members), rank });
+    out.push({ id: 'm' + m.imdb, imdb: m.imdb, kind: m.type === 'series' ? 'tv' : 'mv', title: m.name, poster: m.poster || '', year: m.year || null, label: m.type === 'series' ? 'TV Series' : 'Movie', seasons: [], members: hit.flatMap(g => g.members), rank, pop: typeof m.pop === 'number' ? m.pop : null });
   });
   for (const g of groups) if (!used.has(g.id)) out.push(g);
   return out;
@@ -477,6 +477,11 @@ pages.home = async function (_p, token) {
   holder.replaceChildren(...out);
 };
 
+/** Titles at or above this Cinemeta popularity are "well-known". Everything else is hidden behind "Show weird stuff". */
+const FAMOUS_POP = 0.3;
+// well-known = popular in Cinemeta AND the name really matches the search (relevance bucket 5 or better; a fuzzy-only match is 6)
+const isFamous = (g, q) => !!g.imdb && typeof g.pop === 'number' && g.pop >= FAMOUS_POP && relevance(g, q) <= 5;
+
 pages.search = async function (p, token) {
   const filter = getFilter();
   const q = p.get('q') || '';
@@ -502,13 +507,27 @@ pages.search = async function (p, token) {
   for (const g of good) (g.items || []).forEach((it, i) => entries.push({ item: it, ext: g.internalName, rank: i }));
   const groups = unifyResults(await metaP, Group.groupItems(entries), filter);
   rememberGroups(groups.filter(x => !x.imdb));
+  const famous = groups.filter(g => isFamous(g, q)), weird = groups.filter(g => !isFamous(g, q));
+  let showWeird = false;
   const gridBox = h('div');
+  const weirdBtn = h('button', { class: 'chip', type: 'button', onclick: () => { showWeird = !showWeird; drawGrid(); } }, '');
   const drawGrid = () => {
-    const mode = getSort(); const list = sortGroups(groups, mode, q);
-    gridBox.replaceChildren(h('div', { class: 'grid' }, list.map(groupCard)));
+    const mode = getSort();
+    const top = sortGroups(famous, mode, q);
+    const parts = [];
+    if (top.length) parts.push(h('div', { class: 'grid' }, top.map(groupCard)));
+    else parts.push(h('div', { class: 'empty' }, h('h2', null, 'No well-known titles for \"' + q + '\"'), h('p', null, weird.length ? 'Tap \"Show weird stuff\" to see the other results.' : 'Try a shorter title or a different spelling.')));
+    if (showWeird && weird.length) {
+      parts.push(h('h3', { class: 'muted', style: 'margin:22px 0 10px;font-size:15px' }, 'Other results (not well-known titles)'));
+      parts.push(h('div', { class: 'grid' }, sortGroups(weird, mode, q).map(groupCard)));
+    }
+    gridBox.replaceChildren(...parts);
+    weirdBtn.textContent = showWeird ? 'Hide weird stuff' : 'Show weird stuff (' + weird.length + ')';
+    weirdBtn.classList.toggle('on', showWeird);
+    weirdBtn.style.display = weird.length ? '' : 'none';
   };
   if (groups.length) {
-    const bar = h('div'); const drawBar = () => bar.replaceChildren(sortBar(getSort(), (m) => { LS.set('sort', m); drawBar(); drawGrid(); }));
+    const bar = h('div'); const drawBar = () => bar.replaceChildren(sortBar(getSort(), (m) => { LS.set('sort', m); drawBar(); drawGrid(); }), weirdBtn);
     drawBar(); drawGrid();
     out.push(bar, gridBox);
   }

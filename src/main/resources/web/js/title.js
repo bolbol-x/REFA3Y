@@ -323,7 +323,14 @@ pages.title = async function (p, token) {
       const seasons = seasonList();
       if (T.season == null || !seasons.includes(T.season)) T.season = SS.get('tsel:' + key(), null) ?? seasons.find(s => s > 0) ?? seasons[0];
       if (!seasons.includes(T.season)) T.season = seasons.find(s => s > 0) ?? seasons[0];
-      const memberPoster = (n) => { const gm = g && (g.members || []).find(x => x.season === n && x.poster); const sm = T.sources.flatMap(s => s.members || []).find(x => x.season === n && x.poster); return (gm && gm.poster) || (sm && sm.poster) || T.poster; };
+      // a season tile uses its own poster when that poster is unique to the season; otherwise the season's first episode still; the show poster last
+      const seasonPoster = (n) => { const gm = g && (g.members || []).find(x => x.season === n && x.poster); const sm = T.sources.flatMap(s => s.members || []).find(x => x.season === n && x.poster); return (gm && gm.poster) || (sm && sm.poster) || ''; };
+      const spAll = seasons.map(seasonPoster);
+      const dupCount = new Map(); T.eps.forEach(e => { if (e.thumb) dupCount.set(e.thumb, (dupCount.get(e.thumb) || 0) + 1); });
+      const cleanThumb = (u) => (u && (dupCount.get(u) || 0) < 2) ? u : '';   // one picture shared by several episodes is not shown
+      const stillOf = (n) => { const ep = epsOf(n).find(e => cleanThumb(e.thumb)); return ep ? ep.thumb : ''; };
+      // a show with several seasons never repeats its show poster across season tiles: such a tile shows a plain placeholder instead
+      const memberPoster = (n) => { const sp = seasonPoster(n); if (sp && sp !== T.poster && spAll.filter(x => x === sp).length === 1) return sp; return stillOf(n) || (seasons.length === 1 ? T.poster : ''); };
       out.push(h('section', { class: 't-sec' }, h('h2', null, h('span', { class: 't-ico' }, '☰'), 'Seasons', h('span', { class: 't-count' }, seasons.length + (seasons.length === 1 ? ' Season' : ' Seasons'))),
         h('div', { class: 't-seasons' }, seasons.map(n => {
           const pu = memberPoster(n);
@@ -337,7 +344,8 @@ pages.title = async function (p, token) {
       T.epRows = [];
       const cards = shown.map(e => {
         const st = h('span', { class: 'epst' }), pl = h('span', { class: 't-epplay' }, '▶');
-        const img = e.thumb ? h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: e.thumb, onerror: (ev) => ev.target.remove() }) : null;
+        const thumb = cleanThumb(e.thumb);
+        const img = thumb ? h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: thumb, onerror: (ev) => ev.target.remove() }) : null;
         const el = h('button', { class: 't-ep', type: 'button', onclick: () => play(e.season, e.episode) },
           h('div', { class: 't-epimg', style: 'background:' + colorFor(T.title + e.episode) }, img, h('span', { class: 't-eptag' }, `S${e.season}:E${e.episode}`), pl),
           h('div', { class: 't-epbody' }, h('div', { class: 't-epmeta' }, h('span', null, 'EPISODE ' + e.episode), h('span', null, e.released ? fmtDate(e.released) : '')),
