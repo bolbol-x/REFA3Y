@@ -84,7 +84,7 @@ input.cs-vol.boost::-moz-range-thumb{background:var(--cs-boost)}
 .cs-upnext.on{display:flex}
 .cs-un-l{font-weight:600}.cs-un-c{font-size:.85rem;color:#bbb}.cs-un-b{display:flex;gap:8px}
 /* panels */
-.cs-panel{position:absolute;right:12px;bottom:78px;z-index:5;width:min(370px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;background:rgba(18,18,18,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:10px;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 30px rgba(0,0,0,.6);animation:cs-pop .14s ease-out;scrollbar-width:thin}
+.cs-panel{position:absolute;right:12px;bottom:78px;z-index:5;width:min(370px,calc(100% - 24px));max-height:calc(100% - 150px);overflow-y:auto;overscroll-behavior:contain;background:rgba(18,18,18,.95);border-radius:10px;border:1px solid rgba(255,255,255,.1);box-shadow:0 8px 30px rgba(0,0,0,.6);animation:cs-pop .14s ease-out;scrollbar-width:thin}
 .cs-panel[hidden]{display:none}
 @keyframes cs-pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .cs-pbox{padding:6px 0 10px}
@@ -137,7 +137,7 @@ input.cs-vol.boost::-moz-range-thumb{background:var(--cs-boost)}
 .cs-top{padding:20px 24px 80px;gap:10px;background:linear-gradient(to bottom,rgba(0,0,0,.82) 0%,rgba(0,0,0,.5) 40%,rgba(0,0,0,0) 100%)}
 .cs-bottom{padding:90px 22px 12px;background:linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.66) 38%,rgba(0,0,0,.22) 75%,rgba(0,0,0,0) 100%)}
 .cs-title{font-size:1.25rem;font-weight:700;letter-spacing:.2px}
-.cs-back{background:rgba(255,255,255,.1)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);width:42px;height:42px;padding:0!important}
+.cs-back{background:rgba(0,0,0,.42)!important;width:42px;height:42px;padding:0!important}
 .cs-back:hover{background:rgba(255,255,255,.22)!important;transform:none}
 /* round buttons: soft circle on hover instead of scaling */
 .cs-btn{width:44px;height:44px;padding:0;opacity:.95;transition:background .15s,transform .12s,opacity .15s}
@@ -149,7 +149,7 @@ input.cs-vol.boost::-moz-range-thumb{background:var(--cs-boost)}
 .cs-bar{gap:4px;min-height:50px}
 .cs-time{font-weight:600;font-size:.9rem;letter-spacing:.3px;margin:0 14px;opacity:.95}
 /* big play: glass disc with a ring */
-.cs-big{width:96px;height:96px;background:rgba(20,20,24,.5);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.22) inset,0 10px 40px rgba(0,0,0,.55)}
+.cs-big{width:96px;height:96px;background:rgba(20,20,24,.5);box-shadow:0 0 0 1px rgba(255,255,255,.22) inset,0 10px 40px rgba(0,0,0,.55)}
 .cs-big svg{width:50px;height:50px;margin-left:4px}
 .cs-big:hover{background:var(--cs-red);box-shadow:0 0 0 1px rgba(255,255,255,.3) inset,0 0 40px rgba(229,9,20,.6)}
 .cs-paused:not(.cs-spin):not(.cs-showerr) .cs-big::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(255,255,255,.22);animation:cs-ring 2.2s ease-out infinite;pointer-events:none}
@@ -165,12 +165,12 @@ input.cs-vol.boost::-moz-range-thumb{background:var(--cs-boost)}
 .cs-buf{background:rgba(255,255,255,.34)}
 .cs-played{background:linear-gradient(to right,#b20710,#ff2b36);box-shadow:0 0 10px rgba(229,9,20,.7)}
 .cs-thumb{width:17px;height:17px;margin:-8.5px 0 0 -8.5px;background:#fff;border:3px solid var(--cs-red);box-shadow:0 0 0 4px rgba(229,9,20,.25),0 2px 8px rgba(0,0,0,.6)}
-.cs-tip{bottom:32px;background:var(--cs-glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--cs-line);padding:5px 10px;border-radius:8px;font-weight:600;font-size:.82rem}
+.cs-tip{bottom:32px;background:var(--cs-glass);border:1px solid var(--cs-line);padding:5px 10px;border-radius:8px;font-weight:600;font-size:.82rem}
 /* volume slider */
 input.cs-vol{height:4px}
 input.cs-vol::-webkit-slider-thumb{width:13px;height:13px;box-shadow:0 0 0 3px rgba(255,255,255,.18),0 1px 4px rgba(0,0,0,.6)}
 /* panels: glass cards */
-.cs-panel{right:18px;bottom:94px;width:min(390px,calc(100% - 36px));background:var(--cs-glass);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);border:1px solid var(--cs-line);border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7);padding:4px 0}
+.cs-panel{right:18px;bottom:94px;width:min(390px,calc(100% - 36px));background:var(--cs-glass);border:1px solid var(--cs-line);border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.7);padding:4px 0}
 .cs-panel::-webkit-scrollbar{width:8px}.cs-panel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:8px}
 .cs-head{padding:16px 20px 6px;font-size:.7rem;letter-spacing:.14em;color:rgba(255,255,255,.55)}
 .cs-player .cs-row{margin:2px 10px;width:calc(100% - 20px);padding:10px 12px 10px 8px;border-radius:10px;color:#e6e6e6;transition:background .12s}
@@ -186,14 +186,14 @@ input.cs-vol::-webkit-slider-thumb{width:13px;height:13px;box-shadow:0 0 0 3px r
 .cs-player .cs-segb.on{background:#fff;color:#111}
 /* pills, osd, status, up-next, errors */
 .cs-player .cs-pill{border-radius:999px;padding:10px 20px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
-.cs-player .cs-pill.ghost{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.cs-osd{top:22px;background:var(--cs-glass);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--cs-line);padding:9px 20px;font-weight:600}
+.cs-player .cs-pill.ghost{background:rgba(255,255,255,.14);}
+.cs-osd{top:22px;background:var(--cs-glass);border:1px solid var(--cs-line);padding:9px 20px;font-weight:600}
 .cs-status{top:calc(50% + 56px)}
 .cs-status.on{display:block}
 .cs-status.on::before{content:"";}
 .cs-spinner{width:72px;height:72px;margin:-36px 0 0 -36px}
 .cs-spinner span{border-width:4px;border-color:rgba(255,255,255,.14);border-top-color:var(--cs-red);filter:drop-shadow(0 0 8px rgba(229,9,20,.55))}
-.cs-upnext{right:20px;bottom:110px;background:var(--cs-glass);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid var(--cs-line);border-radius:16px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.cs-upnext{right:20px;bottom:110px;background:var(--cs-glass);border:1px solid var(--cs-line);border-radius:16px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
 .cs-err{background:radial-gradient(ellipse at center,rgba(30,6,8,.9),rgba(0,0,0,.94))}
 .cs-errmsg{font-size:1.1rem;line-height:1.5}
 .cs-cc{font-weight:600}
@@ -209,7 +209,7 @@ input.cs-vol::-webkit-slider-thumb{width:13px;height:13px;box-shadow:0 0 0 3px r
 /* ===== Round 18: streaming-app look (centre transport like Prime Video, title + elapsed/remaining like Netflix) ===== */
 .cs-player{border-radius:14px}
 .cs-top{padding:22px 30px 110px;gap:14px;align-items:center;background:linear-gradient(to bottom,rgba(0,0,0,.8) 0%,rgba(0,0,0,.38) 55%,rgba(0,0,0,0) 100%)}
-.cs-player .cs-back{background:none!important;-webkit-backdrop-filter:none;backdrop-filter:none;width:50px;height:50px;border-radius:50%}
+.cs-player .cs-back{background:none!important;width:50px;height:50px;border-radius:50%}
 .cs-player .cs-back:hover{background:rgba(255,255,255,.16)!important}
 .cs-player .cs-back svg{width:34px;height:34px}
 .cs-title{display:flex;flex-direction:column;gap:3px;min-width:0;white-space:normal;overflow:visible;text-shadow:0 2px 8px rgba(0,0,0,.7)}
@@ -217,7 +217,7 @@ input.cs-vol::-webkit-slider-thumb{width:13px;height:13px;box-shadow:0 0 0 3px r
 .cs-kicker[hidden]{display:none}
 .cs-name{font-size:1.65rem;font-weight:700;line-height:1.15;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* centre: back 10 / play-pause / forward 10, only while the controls are showing */
-.cs-player .cs-big{width:92px;height:92px;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 2.5px rgba(255,255,255,.92) inset,0 10px 40px rgba(0,0,0,.5);color:#fff;transition:opacity .25s,transform .2s,background .15s,color .15s}
+.cs-player .cs-big{width:92px;height:92px;background:rgba(0,0,0,.28);box-shadow:0 0 0 2.5px rgba(255,255,255,.92) inset,0 10px 40px rgba(0,0,0,.5);color:#fff;transition:opacity .25s,transform .2s,background .15s,color .15s}
 .cs-player .cs-big svg{width:46px;height:46px;margin-left:0}
 .cs-player .cs-big:hover{background:#fff;color:#111;box-shadow:0 10px 40px rgba(0,0,0,.5)}
 .cs-player .cs-big::after{display:none!important}

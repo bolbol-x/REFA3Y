@@ -163,8 +163,8 @@ function buildHero(slides) {
   const timer = setInterval(() => {
     if (el.isConnected) connected = true; else if (connected) { clearInterval(timer); return; }
     if (!connected || hover || document.hidden || slides.length < 2) return;
-    elapsed += 100; if (elapsed >= 9000) show(cur + 1);
-  }, 100);
+    elapsed += 250; if (elapsed >= 9000) show(cur + 1);
+  }, 250);
   show(0);
   return el;
 }
