@@ -36,7 +36,7 @@ object ExtensionManager {
 
     private const val HOME_TTL_MS = 5 * 60 * 1000L
     const val FANOUT_TIMEOUT_MS = 25_000L   // home / search, per provider (so one slow site can't stall the UI)
-    const val CALL_TIMEOUT_MS = 60_000L     // load / links
+    const val CALL_TIMEOUT_MS = 30_000L     // load / links
 
     val filters = listOf(
         FilterDto("all", "All"), FilterDto("movies", "Movies"), FilterDto("tv", "TV Series"),

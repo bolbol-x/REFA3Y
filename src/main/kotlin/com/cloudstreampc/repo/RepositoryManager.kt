@@ -22,10 +22,17 @@ object RepositoryManager {
 
     /** First one is mandatory; order matters. */
     val SEED_URLS = listOf(
-        // Hexated providers repository (64 entries in its list; the old master/repo.json URL is gone)
+        // Verified 2026: these two return 200. The old master/repo.json addresses returned 404.
         "https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/builds/plugins.json",
-        // Mega repository (bundles the other repos; uninstall what you do not need)
         "https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json"
+    )
+
+    /** Addresses that returned 404 in older builds. Any saved copy is removed once at start. */
+    private val DEAD_URLS = listOf(
+        "recloudstream/cloudstream-extensions/master/repo.json",
+        "Consu93/Cloudstream-Extensions/master/repo.json",
+        "hexated/cloudstream-extensions-hexated/master/repo.json",
+        "likdev256/cloudstream-extensions/master/repo.json"
     )
 
     /** The official CloudStream repo moved here (the old cloudstream-extensions URL is gone). Added once, never re-added if removed. */
@@ -37,6 +44,10 @@ object RepositoryManager {
     private val AUTO_ENABLE = listOf("UHDmoviesProvider")
 
     fun ensureExtraDefaults() {
+        if (Db.getSetting("cleanedDead1") != "1") {
+            Db.setSetting("cleanedDead1", "1")
+            Db.repos().filter { r -> DEAD_URLS.any { r.url.contains(it, true) } }.forEach { Db.removeRepo(it.id) }
+        }
         if (Db.getSetting("seededOfficial") != "1") {
             Db.setSetting("seededOfficial", "1")
             if (Db.repoByUrl(OFFICIAL_URL) == null) Db.addRepo("recloudstream/extensions (official)", OFFICIAL_URL)

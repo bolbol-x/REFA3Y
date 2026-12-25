@@ -49,15 +49,15 @@ run.bat
 
 **Where data lives:** `%APPDATA%\CloudStreamPC` (database `cloudstreampc.db`, cached extension files). Override with the `CSPC_DATA` environment variable.
 
-### Open it by name (`http://youssef.local:8787`)
+### Open it by name (`http://your_pcname.local:8787`)
 
 CloudStreamPC announces a `.local` name on your network itself (mDNS), so you do not depend on Windows doing it. By default the name is your computer name (run `hostname` to see it); the address is shown on the Home banner and in **Settings**.
 
 * **Pick your own name:** *Settings → Open CloudStreamPC on other devices → type a name → Use this name* (letters, numbers, dashes). It is saved and re-announced immediately. You can also start with `set CSPC_HOSTNAME=youssef`.
 * If another device already owns the name, CloudStreamPC uses the next free one and tells you which.
 * Works on Windows 10/11, iPhone/iPad, Mac and most Android phones. Some TVs and older devices can't look up `.local` names: use the IP address there.
-* **Doesn't open?** Set the network profile to *Private*, allow Java through the firewall on Private networks (UDP 5353 is used for the lookup), or on the PC itself just use `http://localhost:8787`. For a guaranteed name on the PC itself add `127.0.0.1 youssef.local` to `C:\Windows\System32\drivers\etc\hosts` (Notepad as administrator).
-* To drop the port too (`http://youssef.local`): `set CSPC_PORT=80` before `run.bat` (port 80 must be free).
+* **Doesn't open?** Set the network profile to *Private*, allow Java through the firewall on Private networks (UDP 5353 is used for the lookup), or on the PC itself just use `http://localhost:8787`. For a guaranteed name on the PC itself add `127.0.0.1 your_pcname.local` to `C:\Windows\System32\drivers\etc\hosts` (Notepad as administrator).
+* To drop the port too (`http://your_pcname.local`): `set CSPC_PORT=80` before `run.bat` (port 80 must be free).
 
 ### Windows Firewall (important for other devices)
 

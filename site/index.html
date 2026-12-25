@@ -123,9 +123,6 @@ footer{color:#77777f;font-size:12px;margin-top:44px;border-top:1px solid var(--l
   <a class="mark" href="#/" aria-label="REFA3Y home"><svg viewBox="0 0 104 140"><use href="#refa-mark"/></svg></a>
   <nav id="nav" aria-label="Main">
     <a href="#/" data-r="home" aria-label="Home"><svg class="ico"><use href="#i-home"/></svg><span class="tip">Home</span></a>
-    <a href="#/movies" data-r="movies" aria-label="Movies"><svg class="ico"><use href="#i-movies"/></svg><span class="tip">Movies</span></a>
-    <a href="#/tv" data-r="tv" aria-label="TV Shows"><svg class="ico"><use href="#i-tv"/></svg><span class="tip">TV Shows</span></a>
-    <a href="#/watched" data-r="watched" aria-label="Watched"><svg class="ico"><use href="#i-watched"/></svg><span class="tip">Watched (saved in this browser)</span></a>
     <span class="gap"></span>
     <a href="#/demo" data-r="demo" aria-label="Interactive demo"><svg class="ico"><use href="#i-play"/></svg><span class="tip">Interactive demo</span></a>
     <a href="#/video" data-r="video" aria-label="Watch the video"><svg class="ico"><use href="#i-film"/></svg><span class="tip">Watch the video</span></a>
@@ -225,17 +222,14 @@ pages.extensions=function(){
  '<tr><td>Torrentio Streams <span class="tag s">STREMIO</span></td><td><code>https://torrentio.strem.fun</code></td><td>Torrent results need a debrid service set up in the addon.</td></tr>'+
  '<tr><td>MediaFusion Streams <span class="tag s">STREMIO</span></td><td><code>https://mediafusion.elfhosted.com</code></td><td>Stream results by IMDb id.</td></tr></table></div>'+
  '<h2>Repositories built in</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Repository</th><th>Address</th><th>Notes</th></tr>'+
- '<tr><td>Official CloudStream extensions <span class="tag n">AUTO</span></td><td><code>https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json</code></td><td>Added automatically. Android .cs3 plugins, off by default.</td></tr>'+
- '<tr><td>recloudstream cloudstream-extensions</td><td><code>https://raw.githubusercontent.com/recloudstream/cloudstream-extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
- '<tr><td>3rby22 3rby-repo</td><td><code>https://raw.githubusercontent.com/3rby22/3rby-repo/main/repo.json</code></td><td>404 at last check.</td></tr>'+
- '<tr><td>Consu93 Cloudstream-Extensions</td><td><code>https://raw.githubusercontent.com/Consu93/Cloudstream-Extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
- '<tr><td>hexated cloudstream-extensions-hexated</td><td><code>https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/master/repo.json</code></td><td>404 at last check.</td></tr>'+
- '<tr><td>likdev256 cloudstream-extensions</td><td><code>https://raw.githubusercontent.com/likdev256/cloudstream-extensions/master/repo.json</code></td><td>404 at last check.</td></tr>'+
+'<tr><td>Cloudstream providers repository <span class="tag n">AUTO</span></td><td><code>https://raw.githubusercontent.com/recloudstream/extensions/master/repo.json</code></td><td>Added automatically. 5 extensions.</td></tr>'+
+'<tr><td>Mega repository</td><td><code>https://raw.githubusercontent.com/self-similarity/MegaRepo/builds/repo.json</code></td><td>1 extension.</td></tr>'+
+'<tr><td>Hexated providers repository</td><td><code>https://raw.githubusercontent.com/hexated/cloudstream-extensions-hexated/builds/plugins.json</code></td><td>64 extensions in the live list.</td></tr>'+
  '<tr><td>Phisher repo (UHD Movies provider)</td><td><code>https://raw.githubusercontent.com/phisher98/cloudstream-extensions-phisher/refs/heads/builds/plugins.json</code></td><td>Adds the UHD Movies provider.</td></tr></table></div>'+
  '<h2>Built-in JavaScript providers</h2><div class="panel" style="padding:6px 14px"><table><tr><th>Name</th><th>Purpose</th></tr>'+
  '<tr><td>Demo</td><td>Sample provider that shows how an extension is written.</td></tr>'+
  '<tr><td>Internet Archive</td><td>Public-domain and open-licence videos from archive.org.</td></tr></table></div>'+
- '<p class="status">You can add any repository with <b>Add Repo</b> in the app. The 404 notes are from the last check and may have changed.</p>')+foot();
+ '<p class="status">You can add any repository with <b>Add Repo</b> in the app.</p>')+foot();
 };
 pages.about=function(){
  return page('What REFA3Y does','REFA3Y is a streaming server for your own PC. You run it at home; your phone, laptop or TV connect to it over your Wi-Fi.',
@@ -247,7 +241,8 @@ pages.about=function(){
 };
 pages.download=function(){
  return page('Download','REFA3Y has two parts: the server app for your PC and the Android app.',
- '<h2>PC app (Windows 10 or 11)</h2><div class="panel"><ol style="margin:0;padding-left:20px;color:#cfcfd6"><li>Install Java 17 or newer (for example Temurin 17).</li><li>Get the project folder (source code): the GitHub link appears here once it is published; until then, use Message us and ask for the zip.</li><li>Double-click <code>run.bat</code>. The first start builds the app (1-2 minutes).</li><li>Wait for "CloudStreamPC is running!" and open <code>http://localhost:8787</code> on the PC, or the network address it shows on other devices.</li></ol></div>'+
+'<h2>Download</h2><div class="panel" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn" href="https://github.com/bolbol-x/REFA3Y/releases/download/v1.0.0/REFA3Y-windows-portable.zip" download>Download for Windows (.zip)</a><a class="btn ghost" href="https://github.com/bolbol-x/REFA3Y/releases/download/v1.0.0/REFA3Y-linux-x64.tar.gz" download>Download for Linux (.tar.gz)</a></div><p class="status">Version 1.0.0. Windows file: about 121 MB. The Windows .exe setup is not available yet.</p>'+
+'<h2>PC app (Windows 10 or 11)</h2><div class="panel"><ol style="margin:0;padding-left:20px;color:#cfcfd6"><li>Install Java 17 or newer (for example Temurin 17).</li><li>Unzip the Windows download.</li><li>Double-click <code>bin\CloudStreamPC.bat</code>.</li><li>When it starts, open <code>http://localhost:8787</code> on the PC, or the network address it shows on other devices.</li></ol></div>'+
  '<h2>Android app</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">The Android app is in the project folder under <code>android/</code>. Build it with Android Studio. A prebuilt APK is not hosted on this site yet.</p></div>'+
  '<h2>Live site</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">This website: <a href="https://refa3y.vercel.app" style="color:#ff6b73">https://refa3y.vercel.app</a>. It is a demo and launcher page; the server runs on your PC.</p></div>'+
  '<h2>Jellyfin apps (TV)</h2><div class="panel"><p class="lead" style="max-width:none;margin:0">Add a Jellyfin server with the PC address and port 8096. Use the PIN if you have set one.</p></div>')+foot();

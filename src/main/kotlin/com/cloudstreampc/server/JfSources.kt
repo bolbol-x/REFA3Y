@@ -169,5 +169,5 @@ object JfSources {
         return best(raw)
     }
 
-    suspend fun hits(title: String, year: Int?, tv: Boolean): List<ExtHit> { val p = startProbe(title, year, tv); withTimeoutOrNull(60_000) { p.done.await() }; return p.hits.toList() }
+    suspend fun hits(title: String, year: Int?, tv: Boolean): List<ExtHit> { val p = startProbe(title, year, tv); withTimeoutOrNull(30_000) { p.done.await() }; return p.hits.toList() }
 }
