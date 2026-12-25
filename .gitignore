@@ -8,3 +8,10 @@ out/
 tools/wiki_cache.json
 tools/__pycache__/
 webos/out/
+
+# Round 38 packaging outputs (not source)
+stage/
+packaging/arch/pkg/
+packaging/arch/src/
+packaging/arch/*.pkg.tar.*
+REFA3Y-setup-*.exe

@@ -1,0 +1,38 @@
+# REFA3Y Arch Linux package. Build from the folder that holds stage/linux (output of gradlew installDist):
+#   cd packaging/arch && makepkg -f        -> refa3y-1.2.0-1-x86_64.pkg.tar.zst
+# Install: sudo pacman -U refa3y-1.2.0-1-x86_64.pkg.tar.zst
+pkgname=refa3y
+pkgver=1.2.0
+pkgrel=1
+pkgdesc="REFA3Y: a streaming server for CloudStream extensions, Jellyfin and browsers on your home network"
+arch=('x86_64')
+url="https://github.com/bolbol-x/REFA3Y"
+license=('custom')
+depends=('java-runtime>=17')
+options=('!strip' '!debug')
+source=()
+sha256sums=()
+
+package() {
+  local stage="$startdir/../../stage/linux"
+  install -dm755 "$pkgdir/usr/lib/$pkgname" "$pkgdir/usr/bin" "$pkgdir/usr/share/applications" "$pkgdir/usr/share/icons/hicolor/256x256/apps"
+  cp -r "$stage/bin" "$stage/lib" "$pkgdir/usr/lib/$pkgname/"
+  chmod 755 "$pkgdir/usr/lib/$pkgname/bin/CloudStreamPC"
+  rm -f "$pkgdir/usr/lib/$pkgname/bin/CloudStreamPC.bat"
+  cat > "$pkgdir/usr/bin/refa3y" <<'WRAP'
+#!/bin/sh
+exec /usr/lib/refa3y/bin/CloudStreamPC "$@"
+WRAP
+  chmod 755 "$pkgdir/usr/bin/refa3y"
+  install -m644 "$startdir/../REFA3Y-icon.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/refa3y.png"
+  cat > "$pkgdir/usr/share/applications/refa3y.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=REFA3Y
+Comment=Stream movies and shows from your PC to every device
+Exec=refa3y
+Icon=refa3y
+Terminal=true
+Categories=AudioVideo;Video;Network;
+DESK
+}
