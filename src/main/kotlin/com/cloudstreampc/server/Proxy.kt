@@ -22,6 +22,8 @@ object Proxy {
     private val log = LoggerFactory.getLogger("proxy")
 
     private fun pathOf(url: String) = url.substringBefore('#').substringBefore('?').lowercase()
+    /** The path as the host wrote it (saved file names keep their capitals). */
+    private fun rawPathOf(url: String) = url.substringBefore('#').substringBefore('?')
     fun isHls(url: String) = pathOf(url).endsWith(".m3u8")
 
     fun encodeHeaders(h: Map<String, String>): String =
@@ -155,7 +157,7 @@ object Proxy {
                     start = if (resp.status.value == 206) (cr?.groupValues?.get(1)?.toLongOrNull() ?: -1L) else 0L
                     val isVideo = fixedCt.contentType == "video" || pathOf(finalUrl).substringAfterLast('.', "") in setOf("mp4", "m4v", "mkv", "webm", "mov", "avi", "ts")
                     if (total != null && start >= 0 && isVideo && !isLocalHost(finalUrl)) {
-                        val nm = runCatching { java.net.URLDecoder.decode(pathOf(finalUrl).substringAfterLast('/'), "UTF-8") }.getOrDefault(pathOf(finalUrl).substringAfterLast('/'))
+                        val nm = runCatching { java.net.URLDecoder.decode(rawPathOf(finalUrl).substringAfterLast('/'), "UTF-8") }.getOrDefault(rawPathOf(finalUrl).substringAfterLast('/'))
                         entry = runCatching { MediaCache.begin(nm, total, fixedCt.toString(), call.request.queryParameters["cn"]) }.getOrNull()
                     }
                 }
@@ -187,7 +189,7 @@ object Proxy {
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException || t is ChannelWriteException || t.cause is ChannelWriteException) return // client went away (seek/close)
             if (!call.response.isCommitted && MediaCache.enabled) {   // host unreachable or link expired: a saved copy of the same file still plays
-                val nm = runCatching { java.net.URLDecoder.decode(pathOf(url).substringAfterLast('/'), "UTF-8") }.getOrDefault("")
+                val nm = runCatching { java.net.URLDecoder.decode(rawPathOf(url).substringAfterLast('/'), "UTF-8") }.getOrDefault("")
                 val c = if (nm.isNotBlank()) MediaCache.byName(nm) else null
                 if (c != null && runCatching { MediaCache.serve(call, c) }.getOrDefault(false)) { log.info("proxy served saved copy of $nm (host unreachable)"); return }
             }

@@ -37,6 +37,11 @@ object ExtensionManager {
     private const val HOME_TTL_MS = 5 * 60 * 1000L
     const val FANOUT_TIMEOUT_MS = 25_000L   // home / search, per provider (so one slow site can't stall the UI)
     const val CALL_TIMEOUT_MS = 30_000L     // load / links
+    const val SEARCH_TIMEOUT_MS = 15_000L   // search, per provider (home keeps FANOUT_TIMEOUT_MS = 25 s)
+    const val SEARCH_TTL_MS = 10 * 60_000L  // a complete search answer is reused for 10 minutes
+    const val SEARCH_PARTIAL_TTL_MS = 60_000L   // an answer where a source failed is kept only a minute, so that source is asked again soon
+    /** Safety net only: every source is already capped at SEARCH_TIMEOUT_MS. */
+    const val SEARCH_DEADLINE_MS = SEARCH_TIMEOUT_MS + 5_000L
 
     val filters = listOf(
         FilterDto("all", "All"), FilterDto("movies", "Movies"), FilterDto("tv", "TV Series"),
@@ -174,22 +179,70 @@ object ExtensionManager {
         return shown to false
     }
 
-    suspend fun search(q: String, filter: String, page: Int, only: String? = null): List<SearchGroup> = coroutineScope {
-        targets(filter).filter { only == null || it.internalName == only }.map { ext ->
-            async {
-                if (skipped(ext)) return@async SearchGroup(ext.name, ext.internalName, ext.language, items = emptyList())
-                fanOut.withPermit {
-                    val r = guarded(ext) { rt ->
-                        Parsing.items(rt.call("search", buildJsonObject { put("query", q); put("page", page); put("filter", filter.lowercase()) }, FANOUT_TIMEOUT_MS))
-                    }
-                    r.exceptionOrNull()?.let { noteSlow(ext, it) }
-                    r.fold(
-                        { i -> SearchGroup(ext.name, ext.internalName, ext.language, items = i.filter { itemMatches(it, ext, filter) }) },
-                        { e -> SearchGroup(ext.name, ext.internalName, ext.language, error = Utils.friendly(e)) }
-                    )
-                }
+    /** Search answer. [cached] is true when it was reused from the last 10 minutes. */
+    class SearchResult(val groups: List<SearchGroup>, val cached: Boolean)
+    private class SharedSearch(val list: List<ExtRow>, val jobs: List<Deferred<SearchGroup>>)
+    private val searchCache = ConcurrentHashMap<String, Pair<Long, List<SearchGroup>>>()
+    private val searchInflight = ConcurrentHashMap<String, SharedSearch>()
+    private val searchScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Search with three speed-ups:
+     *  - a complete answer seen in the last 10 minutes is returned at once (marked cached);
+     *  - the same search already running (two devices, a double press) is shared, not started again;
+     *  - the answer waits for each source, up to its 15 s timeout. A source still running after SEARCH_DEADLINE_MS is listed as
+     *    "still searching", and the complete result is remembered once every source has answered.
+     * Searches where every source failed are not remembered, so the next try goes out again.
+     */
+    suspend fun searchCached(q: String, filter: String, page: Int, only: String? = null): SearchResult {
+        val key = listOf(q.trim().lowercase(), filter.lowercase(), page.toString(), only.orEmpty()).joinToString("|")
+        searchCache[key]?.let { (t, v) ->
+            val ttl = if (v.any { it.error != null }) SEARCH_PARTIAL_TTL_MS else SEARCH_TTL_MS
+            if (System.currentTimeMillis() - t < ttl) return SearchResult(v, true)
+        }
+        val shared = synchronized(searchInflight) {
+            searchInflight[key]?.takeIf { s -> s.jobs.any { !it.isCompleted } } ?: startSearch(key, q, filter, page, only).also { searchInflight[key] = it }
+        }
+        withTimeoutOrNull(SEARCH_DEADLINE_MS) { shared.jobs.forEach { it.join() } }
+        val groups = shared.list.zip(shared.jobs).map { (ext, job) ->
+            runCatching { if (job.isCompleted) job.getCompleted() else null }.getOrNull()
+                ?: SearchGroup(ext.name, ext.internalName, ext.language, error = "Still searching: this source is slow. Search again in a moment.")
+        }
+        return SearchResult(groups, cached = false)
+    }
+
+    private fun startSearch(key: String, q: String, filter: String, page: Int, only: String?): SharedSearch {
+        val list = targets(filter).filter { only == null || it.internalName == only }
+        val jobs = list.map { ext -> searchScope.async { searchOne(ext, q, page, filter) } }
+        searchScope.launch {
+            jobs.forEach { it.join() }
+            val groups = jobs.mapNotNull { runCatching { it.getCompleted() }.getOrNull() }
+            if (groups.any { it.error == null }) {
+                if (searchCache.size > 300) searchCache.keys.firstOrNull()?.let { searchCache.remove(it) }
+                searchCache[key] = System.currentTimeMillis() to groups
             }
-        }.awaitAll()
+            synchronized(searchInflight) { if (searchInflight[key]?.jobs === jobs) searchInflight.remove(key) }
+        }
+        return SharedSearch(list, jobs)
+    }
+
+    private suspend fun searchOne(ext: ExtRow, q: String, page: Int, filter: String): SearchGroup {
+        if (skipped(ext)) return SearchGroup(ext.name, ext.internalName, ext.language, items = emptyList())
+        return fanOut.withPermit {
+            val r = guarded(ext) { rt ->
+                Parsing.items(rt.call("search", buildJsonObject { put("query", q); put("page", page); put("filter", filter.lowercase()) }, SEARCH_TIMEOUT_MS))
+            }
+            r.exceptionOrNull()?.let { noteSlow(ext, it) }
+            r.fold(
+                { i -> SearchGroup(ext.name, ext.internalName, ext.language, items = i.filter { itemMatches(it, ext, filter) }) },
+                { e -> SearchGroup(ext.name, ext.internalName, ext.language, error = Utils.friendly(e)) }
+            )
+        }
+    }
+
+    /** Asks every matching source and waits for all of them (used by Jellyfin matching). */
+    suspend fun search(q: String, filter: String, page: Int, only: String? = null): List<SearchGroup> = coroutineScope {
+        targets(filter).filter { only == null || it.internalName == only }.map { ext -> async { searchOne(ext, q, page, filter) } }.awaitAll()
     }
 
     fun findEnabled(internalName: String): ExtRow =

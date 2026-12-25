@@ -99,7 +99,16 @@ function cachePanel() {
   async function paint() {
     let c; try { c = await api('/api/cache'); } catch (e) { box.replaceChildren(h('h2', null, '💾 Video cache'), h('div', { class: 'msg err' }, e.message)); return; }
     if (!box.isConnected && timer) { clearTimeout(timer); return; }
-    const set = async (o) => { try { await post('/api/cache/settings', o); } catch (e) { toast(e.message, 'err'); } paint(); };
+    const set = async (o) => {
+      try {
+        const r = await post('/api/cache/settings', o);
+        if (r && r.removed) toast(r.removed + ' saved video' + (r.removed > 1 ? 's were' : ' was') + ' removed to fit the new limit (least recently played first)', 'ok');
+        if (r && r.note) toast(r.note, 'ok');
+      } catch (e) { toast(e.message, 'err'); }
+      paint();
+    };
+    const freeNeeded = c.limitGb ? c.limitGb * 1073741824 - c.used : 0;
+    const driveWarn = c.limitGb && c.free < freeNeeded ? h('div', { class: 'msg warn small' }, 'The drive has only ' + fmtSize(c.free) + ' free. Choose a smaller limit or another folder, or saving stops when the drive is full.') : null;
     const en = h('input', { type: 'checkbox', checked: c.enabled });
     en.addEventListener('change', () => set({ enabled: en.checked }));
     const limitBtns = c.limits.map(g => h('button', { type: 'button', class: 'seg' + (g === c.limitGb ? ' on' : ''), onclick: () => set({ limitGb: g }) }, g === 0 ? 'No limit' : g + ' GB'));
@@ -117,14 +126,15 @@ function cachePanel() {
     const chooseDir = h('button', { type: 'button', onclick: () => openFolderPicker({
       title: 'Where should saved videos go?', confirm: 'Use this folder', start: c.dir,
       hint: 'Pick a folder with enough free space (an external or second drive is fine). Videos already saved in the old folder stay there.',
-      onPick: async (p) => { await post('/api/cache/settings', { dir: p }); toast('Cache folder changed', 'ok'); paint(); }
+      onPick: async (p) => { const r = await post('/api/cache/settings', { dir: p }); toast(r && r.note ? r.note : 'Cache folder changed', 'ok'); paint(); }
     }) }, 'Choose folder…');
     box.replaceChildren(h('h2', null, '💾 Video cache'),
       h('label', { class: 'row' }, en, ' Save the videos I watch on this PC'),
-      h('p', { class: 'muted small' }, 'While a video plays, REFA3Y keeps a copy; when you stop, the rest downloads in the background (never while something is playing). Next time the same file starts instantly — even from another provider’s link — and plays without internet. Streamed (HLS) videos are converted and saved as an MP4 once you stop watching. Everything saved is listed under Watched in the left menu.'),
+      h('p', { class: 'muted small' }, 'While a video plays, REFA3Y keeps a copy; when you stop, the rest downloads in the background (never while something is playing). Next time the same file starts instantly — even from another provider’s link — and plays without internet. Streamed (HLS) videos are converted and saved as an MP4 once you stop watching. When the limit is reached, the least recently played videos are removed first. Everything saved is listed under Watched in the left menu.'),
       h('div', { class: 't-label' }, 'CACHE SIZE LIMIT'), h('div', { class: 'segs' }, limitBtns),
       h('div', { class: 'cusage' }, h('div', { class: 'cbar big' }, h('i', { style: 'width:' + (c.limitGb ? pct : Math.min(100, Math.round(c.used * 100 / Math.max(1, c.used + c.free)))) + '%' })),
         h('div', { class: 'muted small' }, fmtSize(c.used) + ' used' + (c.limitGb ? ' of ' + c.limitGb + ' GB' : ' (no limit)') + ' · ' + fmtSize(c.free) + ' free on that drive')),
+      driveWarn,
       h('div', { class: 't-label', style: 'margin-top:12px' }, 'FOLDER'),
       h('div', { class: 'row' }, h('code', { class: 'grow', dir: 'auto' }, c.dir), chooseDir, c.customDir ? h('button', { type: 'button', onclick: () => set({ dir: '' }) }, 'Use default') : null),
       h('div', { class: 't-label', style: 'margin-top:12px' }, 'SAVED VIDEOS (' + c.entries.length + ')'),

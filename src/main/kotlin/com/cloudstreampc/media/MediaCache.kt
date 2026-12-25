@@ -31,7 +31,7 @@ object MediaCache {
     private val log = LoggerFactory.getLogger("cache")
     private const val GB = 1024L * 1024 * 1024
     private const val MIN_SIZE = 3L * 1024 * 1024
-    val LIMITS_GB = listOf(10, 25, 50, 100, 0)   // 0 = no limit
+    val LIMITS_GB = listOf(5, 10, 25, 50, 0)   // 0 = no limit
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val gate = Semaphore(1)
 
@@ -82,21 +82,44 @@ object MediaCache {
 
     // ---- settings
     val enabled: Boolean get() = Db.getSetting("cacheEnabled") != "false"
-    val limitGb: Int get() = Db.getSetting("cacheLimitGb")?.toIntOrNull()?.takeIf { it in LIMITS_GB } ?: 25
+    val limitGb: Int get() = Db.getSetting("cacheLimitGb")?.toIntOrNull()?.takeIf { it in LIMITS_GB } ?: 10   // default 10 GB; an old value that is no longer allowed falls back to it
     val defaultDir: File get() = File(Utils.dataDir, "cache")
     val dir: File get() = File(Db.getSetting("cacheDir")?.takeIf { it.isNotBlank() } ?: defaultDir.path)
     private val limitBytes: Long get() = limitGb * GB
 
     fun setEnabled(v: Boolean) = Db.setSetting("cacheEnabled", v.toString())
-    fun setLimit(gb: Int) { require(gb in LIMITS_GB) { "Choose 10, 25, 50, 100 GB or no limit" }; Db.setSetting("cacheLimitGb", gb.toString()) }
+    /** Sets the limit and, when it is lower, removes the least recently played videos at once. Returns how many were removed. */
+    fun setLimit(gb: Int): Int {
+        require(gb in LIMITS_GB) { "Choose 5, 10, 25, 50 GB or no limit" }
+        Db.setSetting("cacheLimitGb", gb.toString())
+        return trimToLimit()
+    }
+    /** Removes the least recently played saved videos until the total fits the limit. Never removes one that is playing or downloading. */
+    fun trimToLimit(): Int {
+        if (limitGb == 0) return 0
+        ensureLoaded()
+        var removed = 0
+        while (used() > limitBytes) {
+            val victim = entries.values.filter { !it.writer.get() && it.readers.get() == 0 && !it.downloading }.minByOrNull { it.lastUsed } ?: break
+            log.info("cache over the limit - removing '${victim.name}'")
+            remove(victim); removed++
+        }
+        if (removed > 0) runCatching { Library.scan() }
+        return removed
+    }
+    /** Uses the new folder at once. Videos saved in the old folder stay there and are no longer counted. */
     fun setDir(path: String) {
-        if (path.isBlank()) { Db.removeSetting("cacheDir"); return }
-        val f = File(path)
-        f.mkdirs()
-        require(f.isDirectory) { "That folder does not exist and could not be created" }
-        val probe = File(f, ".write-test")
-        require(runCatching { probe.writeText("x"); probe.delete() }.getOrDefault(false)) { "REFA3Y cannot write into that folder" }
-        Db.setSetting("cacheDir", f.absolutePath)
+        if (path.isBlank()) { Db.removeSetting("cacheDir") }
+        else {
+            val f = File(path)
+            f.mkdirs()
+            require(f.isDirectory) { "That folder does not exist and could not be created" }
+            val probe = File(f, ".write-test")
+            require(runCatching { probe.writeText("x"); probe.delete() }.getOrDefault(false)) { "REFA3Y cannot write into that folder" }
+            Db.setSetting("cacheDir", f.absolutePath)
+        }
+        // the next list or play reads the new folder
+        synchronized(this) { loadedDir = null; entries.clear() }
     }
 
     private fun ensureLoaded() {

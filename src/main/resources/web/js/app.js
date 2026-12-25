@@ -918,6 +918,22 @@ pages.history = async function (_p, token) {
     items.length ? h('div', { class: 'list' }, items) : h('div', { class: 'empty' }, 'Nothing here yet. Searches, titles you open and things you play will show up.'));
 };
 
+/** Settings: the highest picture quality this device plays (kept per browser; the player reads the same setting). */
+function qualityPanel() {
+  const choices = [['Auto', 'auto'], ['1080p', '1080'], ['720p', '720'], ['480p', '480']];
+  const current = () => { const v = String(LS.get('cs.maxq', 'auto')); return ['auto', '1080', '720', '480'].includes(v) ? v : 'auto'; };
+  const box = h('div', { class: 'panel' });
+  const paint = () => {
+    const cur = current();
+    box.replaceChildren(h('h2', null, '🎞 Playback quality'),
+      h('div', { class: 't-label' }, 'HIGHEST QUALITY ON THIS DEVICE'),
+      h('div', { class: 'segs' }, choices.map(([lab, val]) => h('button', { type: 'button', class: 'seg' + (val === cur ? ' on' : ''), onclick: () => { LS.set('cs.maxq', val); toast(val === 'auto' ? 'Quality: automatic' : 'Quality up to ' + val + 'p', 'ok'); paint(); } }, lab))),
+      h('p', { class: 'muted small' }, 'Automatic plays the best quality the connection allows. A lower limit uses less data and helps on slow connections. You can also change it while watching, in the player’s settings panel.'));
+  };
+  paint();
+  return box;
+}
+
 pages.settings = async function (_p, token) {
   setView(loading());
   let s, st;
@@ -984,7 +1000,7 @@ pages.settings = async function (_p, token) {
     h('div', { class: 'panel' }, h('h2', null, '🔁 Streaming'),
       h('label', { class: 'row' }, pa, ' Route all streams through this PC\'s proxy'),
       h('p', { class: 'muted small' }, 'Streams that need special headers and HLS (.m3u8) playlists always go through the proxy. Turn this on if some videos refuse to play on your phone or TV (for example because of CORS or http/https mixing).')),
-    jfEl, cacheEl);
+    qualityPanel(), jfEl, cacheEl);
 };
 
 // ---------------------------------------------------------------- router

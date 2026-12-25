@@ -7,6 +7,46 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } }
   };
+  // ---- quality helpers BEGIN (pure functions, also tested outside the browser)
+  /** Highest picture height this device wants: 'auto', '1080', '720' or '480'. Kept per browser. */
+  const MAX_QUALITY = ['auto', '1080', '720', '480'];
+  function maxQualityPref(store) { const v = String(store.get('cs.maxq', 'auto')); return MAX_QUALITY.includes(v) ? v : 'auto'; }
+  /** The picture height a label says: "1080p", "720", "4K", "HD", "SD". 0 when it says nothing. */
+  function heightOf(text) {
+    const s = String(text || '');
+    const m = /(\d{3,4})\s*p\b/i.exec(s) || /\b(2160|1440|1080|720|576|480|360)\b/.exec(s);
+    if (m) return Number(m[1]);
+    if (/\b(4k|uhd)\b/i.test(s)) return 2160;
+    if (/\bhd\b/i.test(s)) return 720;
+    if (/\bsd\b/i.test(s)) return 480;
+    return 0;
+  }
+  /** Sources in the order to try them. With a limit: those at or under the limit come first (highest first), then the ones
+   *  that say no height, then the ones above the limit (lowest first). Auto keeps the extension's own order. */
+  function orderByQuality(list, max) {
+    const items = (list || []).map((l, i) => ({ l, i, h: Math.max(heightOf(l && l.quality), heightOf(l && l.name)) }));
+    if (!max || max === 'auto') return items.map((x) => x.l);
+    const cap = Number(max);
+    const under = items.filter((x) => x.h > 0 && x.h <= cap).sort((a, b) => (b.h - a.h) || (a.i - b.i));
+    const unknown = items.filter((x) => !(x.h > 0));
+    const over = items.filter((x) => x.h > cap).sort((a, b) => (a.h - b.h) || (a.i - b.i));
+    return under.concat(unknown, over).map((x) => x.l);
+  }
+  /** HLS level to cap the automatic choice at: the highest level under the limit (the lowest one when all are above it). -1 = no cap. */
+  function levelCapIndex(levels, max) {
+    if (!max || max === 'auto' || !levels || !levels.length) return -1;
+    const cap = Number(max);
+    let best = -1, bestH = -1, low = -1, lowH = Infinity;
+    levels.forEach((lv, i) => {
+      const h = (lv && lv.height) || 0;
+      if (h <= 0) return;
+      if (h <= cap && h > bestH) { best = i; bestH = h; }
+      if (h < lowH) { low = i; lowH = h; }
+    });
+    return best >= 0 ? best : low;
+  }
+  // ---- quality helpers END
+
   function mk(tag, cls, props, ...kids) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -450,7 +490,10 @@
                 try { h.destroy(); } catch { } if (hls === h) hls = null;
                 bad('Playback failed (' + data.details + ')');
               });
-              h.on(Hls.Events.MANIFEST_PARSED, () => { if (wasPlaying) safePlay(video); if (panelKind === 'set') renderPanel(); });
+              h.on(Hls.Events.MANIFEST_PARSED, () => {
+                try { const cap = levelCapIndex(h.levels, maxQualityPref(store)); if (cap >= 0) h.autoLevelCapping = cap; } catch { }   // the highest quality chosen on this device
+                if (wasPlaying) safePlay(video); if (panelKind === 'set') renderPanel();
+              });
               h.on(Hls.Events.LEVEL_SWITCHED, () => { if (panelKind === 'set') renderPanel(); });
               h.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => { if (panelKind === 'cc') renderPanel(); });
               h.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => { if (panelKind === 'set') renderPanel(); });
@@ -802,6 +845,21 @@
       box.append(mk('div', 'cs-note', null, 'Every server that has this title. If one does not play, pick another - your place is kept.'));
       return box;
     }
+    /** Highest quality for this device. Applies at once to an adaptive (HLS) stream; for a plain file, to the next video opened. */
+    function setMaxQuality(v) {
+      store.set('cs.maxq', v);
+      if (hls && hls.levels && hls.levels.length) {
+        const cap = levelCapIndex(hls.levels, v);
+        try {
+          hls.autoLevelCapping = cap;
+          const curH = hls.levels[hls.currentLevel] && hls.levels[hls.currentLevel].height;
+          if (!hls.autoLevelEnabled && cap >= 0 && curH && curH > Number(v)) hls.currentLevel = -1;   // a manual pick above the limit goes back to automatic
+        } catch { }
+      }
+      say(v === 'auto' ? 'Quality: automatic' : 'Quality up to ' + v + 'p' + (hls ? '' : ' (next video)'));
+      renderPanel();
+    }
+
     function setPanel() {
       const box = mk('div', 'cs-pbox');
       box.append(head('Volume & boost'));
@@ -823,6 +881,10 @@
         if (curTc) box.append(seg([['480p', 480], ['720p', 720], ['1080p', 1080]], tcQ, (v) => { tcQ = v; store.set('cs.tcq', v); loadLink(cur, { transcode: true, keepTime: true }); closePanel(); }));
         box.append(mk('div', 'cs-note', null, 'Turn this on if a video has no sound, stays black, or is an MKV/HEVC file. The PC converts it while you watch (uses CPU; the first seconds take a moment).'));
       }
+      box.append(head('Highest quality'));
+      const isAdaptive = !!(hls && hls.levels && hls.levels.length > 1);
+      box.append(seg([['Auto', 'auto'], ['1080p', '1080'], ['720p', '720'], ['480p', '480']], maxQualityPref(store), (v) => setMaxQuality(v)));
+      box.append(mk('div', 'cs-note', null, isAdaptive ? 'Caps the automatic picture quality of this stream. The levels listed under Quality still work when you pick one.' : 'When a video opens, the best source at or under this height is chosen. Lower heights use less data on slow connections.'));
       if (hls && hls.levels && hls.levels.length > 1) {
         box.append(head('Quality'));
         box.append(row('Auto', hls.autoLevelEnabled, () => { hls.currentLevel = -1; renderPanel(); }));
@@ -909,7 +971,7 @@
       el: root, video,
       /** Hand over the playable links (and the captions the plugin found) and start the first one. */
       setSources(list, subs, startAt) {
-        links = list || []; subsFromSource = (subs || []).filter((s) => s && s.url); triedSources.clear();
+        links = orderByQuality(list || [], maxQualityPref(store)); subsFromSource = (subs || []).filter((s) => s && s.url); triedSources.clear();
         if (!links.length) { showError('This extension found no playable links for this item.', false); return; }
         loadLink(0, { startAt: startAt || 0 });
         const pref = store.get('cs.sub.lang', '');

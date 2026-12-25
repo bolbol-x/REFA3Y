@@ -196,9 +196,9 @@ fun Application.module() {
             if (q.isEmpty()) return@get call.fail("Type something to search for")
             val filter = call.request.queryParameters["filter"] ?: "all"
             val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 1
-            val groups = ExtensionManager.search(q, filter, page, call.request.queryParameters["ext"]?.takeIf { it.isNotBlank() })
+            val res = ExtensionManager.searchCached(q, filter, page, call.request.queryParameters["ext"]?.takeIf { it.isNotBlank() })
             withContext(Dispatchers.IO) { Db.addHistory("search", null, null, q, filter, null) }
-            call.respondJson(okJson { put("query", q); put("filter", filter); put("page", page); put("providers", enc(groups)) })
+            call.respondJson(okJson { put("query", q); put("filter", filter); put("page", page); put("cached", res.cached); put("providers", enc(res.groups)) })
         }
         get("/api/load") {
             val ext = call.request.queryParameters["ext"]; val url = call.request.queryParameters["url"]
@@ -641,14 +641,19 @@ fun Application.module() {
         }
         post("/api/cache/settings") {
             val p = call.params()
+            var removed = 0; var note = ""
             try {
                 withContext(Dispatchers.IO) {
                     p.bool("enabled")?.let { MediaCache.setEnabled(it) }
-                    p.int("limitGb")?.let { MediaCache.setLimit(it) }
-                    p.str("dir")?.let { if (!call.isLocal()) throw IllegalArgumentException("The cache folder can only be changed on the PC that runs REFA3Y."); MediaCache.setDir(it) }
+                    p.int("limitGb")?.let { removed += MediaCache.setLimit(it) }
+                    p.str("dir")?.let {
+                        if (!call.isLocal()) throw IllegalArgumentException("The cache folder can only be changed on the PC that runs REFA3Y.")
+                        MediaCache.setDir(it)
+                        note = "New folder in use. Videos saved in the old folder stay there and are no longer counted."
+                    }
                 }
             } catch (e: IllegalArgumentException) { return@post call.fail(e.message ?: "bad value") }
-            call.respondJson(okJson { })
+            call.respondJson(okJson { put("removed", removed); put("note", note) })
         }
         post("/api/cache/delete") { withContext(Dispatchers.IO) { MediaCache.delete(call.params().str("key").orEmpty()) }; Library.scan(); call.respondJson(okJson { }) }
         post("/api/cache/clear") { withContext(Dispatchers.IO) { MediaCache.clear() }; Library.scan(); call.respondJson(okJson { }) }
