@@ -140,15 +140,23 @@ object ExtensionManager {
 
     /** Run one provider call fully guarded: never throws, always yields Result. */
     private suspend fun <T> guarded(ext: ExtRow, block: (PluginRuntime) -> T): Result<T> = withContext(Dispatchers.IO) {
+        val t0 = System.currentTimeMillis()
         try {
             val rt = runtimeFor(ext)
-            try { Result.success(block(rt)) } finally { if (rt.broken) drop(ext.id) }
+            val r = try { Result.success(block(rt)) } finally { if (rt.broken) drop(ext.id) }
+            ScraperHealth.record(ext.internalName, true, System.currentTimeMillis() - t0, null)
+            r
         } catch (t: Throwable) {
             if (t is CancellationException) throw t
             log.warn("'${ext.name}' failed: ${Utils.friendly(t)}")
+            ScraperHealth.record(ext.internalName, false, System.currentTimeMillis() - t0, Utils.friendly(t))
             Result.failure(t)
         }
     }
+
+    /** Health rows for the player's Sources menu: every enabled extension, with paused = recently timed out. */
+    fun health(): kotlinx.serialization.json.JsonArray =
+        ScraperHealth.report(Db.enabledJsExtensions()) { skipped(it) }
 
     // ---------------- content ----------------
     private fun targets(filter: String): List<ExtRow> =

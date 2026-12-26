@@ -261,3 +261,21 @@ input.cs-vol::-webkit-slider-thumb{width:13px;height:13px;box-shadow:0 0 0 3px r
 .cs-help-r{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:5px 0;color:#cfcfcf;font-size:14px;border-top:1px solid rgba(255,255,255,.07)}
 .cs-help-r kbd{background:#2a2a2a;border:1px solid #444;border-bottom-width:2px;border-radius:5px;padding:1px 8px;font:600 12px/1.6 system-ui,sans-serif;color:#fff;white-space:nowrap}
 @keyframes csfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Sources menu: scraper health and play elsewhere (1.4.5) */
+.cs-srcbox{padding-bottom:8px}
+.cs-hrow{padding:7px 16px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.cs-htop{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+.cs-hname{font-size:.9rem;color:#e6e6e6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cs-hbadge{flex:none;font-size:.7rem;font-weight:600;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.1);color:#cfcfcf}
+.cs-hbadge.st-ok{background:rgba(46,160,67,.22);color:#7ee09a}
+.cs-hbadge.st-slow{background:rgba(255,159,26,.2);color:#ffc26b}
+.cs-hbadge.st-failing{background:rgba(229,9,20,.22);color:#ff8a80}
+.cs-hbadge.st-paused{background:rgba(138,180,255,.16);color:#a9c6ff}
+.cs-hbadge.st-idle{background:rgba(255,255,255,.07);color:#9a9a9a}
+.cs-hsub{font-size:.76rem;color:#9a9a9a;margin-top:2px}
+.cs-herr{font-size:.74rem;color:#ff8a80;margin-top:3px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.cs-note.err{color:#ff8a80}
+.cs-player a.cs-row{text-decoration:none}
+/* While the Sources panel is open, an error overlay must not cover the panel or the control bar */
+.cs-player.cs-srcopen .cs-err{display:none}

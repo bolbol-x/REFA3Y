@@ -75,7 +75,8 @@
     next: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z',
     back: 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z',
     check: 'M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z',
-    layers: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z'
+    layers: 'M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z',
+    list: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z'
   };
   function icon(name, extra) {
     const s = document.createElementNS(NS, 'svg');
@@ -213,9 +214,10 @@
     if (bSrv) bSrv.append(mk('span', 'cs-srvl', null, 'Servers'));
     const bCC = btn('', 'Subtitles (c)', icon('cc'), () => togglePanel('cc'));
     const bSet = btn('', 'Settings', icon('gear'), () => togglePanel('set'));
+    const bSrc = btn('', 'Sources, scraper health and play elsewhere', icon('list'), () => togglePanel('src'));
     const bPip = (document.pictureInPictureEnabled || video.webkitSetPresentationMode) ? btn('cs-hide-sm', 'Picture in picture', icon('pip'), () => togglePip()) : null;
     const bFs = btn('', 'Fullscreen (f)', icon('fs'), () => toggleFs());
-    const bar = mk('div', 'cs-bar', null, volWrap, bNext, mk('div', 'cs-sp'), bSrv, bCC, bSet, bPip, bFs);
+    const bar = mk('div', 'cs-bar', null, volWrap, bNext, mk('div', 'cs-sp'), bSrv, bCC, bSrc, bSet, bPip, bFs);
     const bottom = mk('div', 'cs-bottom', null, mk('div', 'cs-seekrow', null, tElapsed, seek, tRemain), bar);
     const panel = mk('div', 'cs-panel'); panel.hidden = true;
     const skipIntro = mk('button', 'cs-pill cs-skip', { type: 'button', 'aria-label': 'Skip the intro (about 85 seconds)' }, 'Skip intro \u203a'); skipIntro.hidden = true;
@@ -346,6 +348,7 @@
       if (withActions && cur >= 0) acts.append(mk('button', 'cs-pill', { type: 'button', onclick: () => loadLink(cur, { keepTime: true }) }, 'Retry'));
       if (withActions && cur >= 0 && !curTc && links[cur] && links[cur].type !== 'dash') acts.append(mk('button', 'cs-pill', { type: 'button', onclick: () => loadLink(cur, { transcode: true, keepTime: true }) }, 'Compatibility mode'));
       if (hasServers) acts.append(mk('button', 'cs-pill', { type: 'button', onclick: () => togglePanel('srv') }, 'Try another server'));
+      if (withActions) acts.append(mk('button', 'cs-pill', { type: 'button', onclick: () => togglePanel('src') }, 'Sources & play elsewhere'));
       if (withActions && links.length > 1) acts.append(mk('button', 'cs-pill', { type: 'button', onclick: () => loadLink((cur + 1) % links.length) }, 'Try another source'));
       acts.append(mk('button', 'cs-pill ghost', { type: 'button', onclick: () => o.onBack() }, '← Back'));
       errBox.append(acts); errBox.classList.add('on'); root.classList.add('cs-showerr'); setSpin(false);
@@ -759,14 +762,17 @@
 
     // ---------- panels (captions + settings)
     let closedAt = 0;
-    function closePanel() { closedAt = Date.now(); panelKind = ''; panel.hidden = true; panel.replaceChildren(); bCC.classList.remove('open'); bSet.classList.remove('open'); if (bSrv) bSrv.classList.remove('open'); showControls(); }
+    let healthRows = null, healthErr = '', healthBusy = false, showAllHealth = false, healthTimer = 0;
+    let lanBase = '', pinOn = false, castBusy = false, castActive = false, castName = '', castState = '', castErr = false, castListening = false;
+    function closePanel() { closedAt = Date.now(); clearInterval(healthTimer); panelKind = ''; panel.hidden = true; panel.replaceChildren(); bCC.classList.remove('open'); bSet.classList.remove('open'); bSrc.classList.remove('open'); root.classList.remove('cs-srcopen'); if (bSrv) bSrv.classList.remove('open'); showControls(); }
     function togglePanel(kind) {
       if (panelKind === kind) { closePanel(); return; }
       panelKind = kind; panel.hidden = false; renderPanel(); showControls();
-      bCC.classList.toggle('open', kind === 'cc'); bSet.classList.toggle('open', kind === 'set'); if (bSrv) bSrv.classList.toggle('open', kind === 'srv');
+      bCC.classList.toggle('open', kind === 'cc'); bSet.classList.toggle('open', kind === 'set'); bSrc.classList.toggle('open', kind === 'src'); root.classList.toggle('cs-srcopen', kind === 'src'); if (bSrv) bSrv.classList.toggle('open', kind === 'srv');
       if (kind === 'cc' && !online && !onlineBusy) searchOnline();
+      if (kind === 'src') { loadStatus(); loadHealth(); clearInterval(healthTimer); healthTimer = setInterval(() => { if (panelKind === 'src') loadHealth(); }, 15000); }
     }
-    on(document, 'pointerdown', (ev) => { if (panelKind && !panel.contains(ev.target) && !bCC.contains(ev.target) && !bSet.contains(ev.target) && !(bSrv && bSrv.contains(ev.target)) && root.contains(ev.target)) { ev.stopPropagation(); closePanel(); } }, true);
+    on(document, 'pointerdown', (ev) => { if (panelKind && !panel.contains(ev.target) && !bCC.contains(ev.target) && !bSet.contains(ev.target) && !bSrc.contains(ev.target) && !(bSrv && bSrv.contains(ev.target)) && root.contains(ev.target)) { ev.stopPropagation(); closePanel(); } }, true);
     const row = (label, selected, fn, right) => mk('button', 'cs-row' + (selected ? ' sel' : ''), { type: 'button', onclick: fn, role: 'menuitemradio', 'aria-checked': selected ? 'true' : 'false' },
       mk('span', 'cs-tick', null, selected ? icon('check') : null), mk('span', 'cs-rowl', { dir: 'auto' }, label), right ? mk('span', 'cs-rowr', null, right) : null);
     const head = (t) => mk('div', 'cs-head', null, t);
@@ -775,7 +781,7 @@
     function renderPanel() {
       if (!panelKind) return;
       const keepScroll = panel.scrollTop;
-      panel.replaceChildren(panelKind === 'cc' ? ccPanel() : panelKind === 'srv' ? srvPanel() : setPanel());
+      panel.replaceChildren(panelKind === 'cc' ? ccPanel() : panelKind === 'srv' ? srvPanel() : panelKind === 'src' ? srcPanel() : setPanel());
       panel.scrollTop = keepScroll;
     }
     function ccPanel() {
@@ -845,6 +851,182 @@
       box.append(mk('div', 'cs-note', null, 'Every server that has this title. If one does not play, pick another - your place is kept.'));
       return box;
     }
+    // ---------- Sources: this title's links, scraper health on this PC, and play elsewhere (Chromecast, external player)
+    const SRC_RANK = { failing: 0, slow: 1, ok: 2, paused: 3, idle: 4 };
+    const SRC_LABEL = { ok: 'Working', slow: 'Slow', failing: 'Failing', paused: 'Paused', idle: 'Not used yet' };
+    function agoText(ts) {
+      if (!ts) return 'never';
+      const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+      if (s < 60) return s + ' s ago';
+      if (s < 3600) return Math.round(s / 60) + ' min ago';
+      if (s < 86400) return Math.round(s / 3600) + ' h ago';
+      return Math.round(s / 86400) + ' d ago';
+    }
+    function loadHealth() {
+      if (!o.getJson || healthBusy) return;
+      healthBusy = true; healthErr = '';
+      Promise.resolve().then(() => o.getJson('/api/health'))
+        .then((r) => { healthRows = (r && r.sources) || []; })
+        .catch((e) => { healthErr = 'Could not load scraper health: ' + ((e && e.message) || 'unknown error'); })
+        .finally(() => { healthBusy = false; if (panelKind === 'src') renderPanel(); });
+    }
+    function loadStatus() {
+      if (!o.getJson) return;
+      Promise.resolve().then(() => o.getJson('/api/status')).then((s) => {
+        lanBase = (s && s.lanUrl) || ''; pinOn = !!(s && s.pinRequired);
+        if (panelKind === 'src') renderPanel();
+      }).catch(() => { });
+    }
+    /** An address another device can open: always the PC's LAN address, never this page's own origin (localhost means nothing to a TV). */
+    function lanAbs(path) {
+      if (!path || !lanBase) return '';
+      if (/^https?:\/\//i.test(path)) return path;
+      return lanBase + (path.charAt(0) === '/' ? '' : '/') + path;
+    }
+    /** The address of the link being played now (its converted copy when Compatibility mode is on). */
+    function currentStreamPath() {
+      const l = links[cur];
+      if (!l) return '';
+      return curTc ? tcUrl(l) : srcUrl(l, true);
+    }
+    /** MIME type for the receiver: HLS and dash are adaptive, the rest are plain files. */
+    function castType(l, path) {
+      if (curTc || (l && l.type === 'hls') || /\.m3u8(\W|$)/i.test(path)) return 'application/x-mpegurl';
+      if ((l && l.type === 'dash') || /\.mpd(\W|$)/i.test(path)) return 'application/dash+xml';
+      if (/\.webm(\W|$)/i.test(path)) return 'video/webm';
+      return 'video/mp4';
+    }
+    function healthRow(r) {
+      const calls = r.calls || 0;
+      const avg = (r.avgMs || 0) >= 1000 ? ((r.avgMs / 1000).toFixed(1) + ' s') : ((r.avgMs || 0) + ' ms');
+      let sub = calls ? (calls + ' call' + (calls === 1 ? '' : 's') + ' · ' + (r.fail || 0) + ' failed · avg ' + avg + ' · last ok ' + agoText(r.lastOkAt)) : 'Not used since the app started';
+      if (r.status === 'paused') sub = 'Timed out recently, skipped for a few minutes · ' + sub;
+      return mk('div', 'cs-hrow', null,
+        mk('div', 'cs-htop', null, mk('span', 'cs-hname', { title: r.name }, r.name), mk('span', 'cs-hbadge st-' + r.status, null, SRC_LABEL[r.status] || r.status)),
+        mk('div', 'cs-hsub', null, sub),
+        r.status === 'failing' && r.lastError ? mk('div', 'cs-herr', { title: r.lastError }, 'Last error ' + agoText(r.lastErrAt) + ': ' + r.lastError) : null);
+    }
+    function healthBlock(box) {
+      box.append(head('Scraper health on this PC'));
+      if (healthErr) box.append(mk('div', 'cs-note err', null, healthErr));
+      if (!healthRows) { if (!healthErr) box.append(mk('div', 'cs-note', null, 'Checking the scrapers…')); return; }
+      const rows = healthRows.slice().sort((a, b) => (SRC_RANK[a.status] - SRC_RANK[b.status]) || String(a.name).localeCompare(String(b.name)));
+      const n = (s) => rows.filter((r) => r.status === s).length;
+      box.append(mk('div', 'cs-note', null, n('ok') + ' working · ' + n('slow') + ' slow · ' + n('failing') + ' failing · ' + n('paused') + ' paused · ' + n('idle') + ' not used yet. Counted since the PC app started.'));
+      const used = rows.filter((r) => r.status !== 'idle');
+      const shown = showAllHealth ? rows : used;
+      if (!shown.length) box.append(mk('div', 'cs-note', null, 'No scraper has been called since the app started. Search or open a title to check them.'));
+      for (const r of shown) box.append(healthRow(r));
+      const hidden = rows.length - used.length;
+      if (hidden > 0) box.append(mk('button', 'cs-row more', { type: 'button', onclick: () => { showAllHealth = !showAllHealth; renderPanel(); } }, showAllHealth ? 'Hide the ' + hidden + ' not used yet' : 'Show the ' + hidden + ' not used yet'));
+      box.append(mk('button', 'cs-row more', { type: 'button', onclick: () => loadHealth() }, 'Refresh health'));
+    }
+    const act = (label, sub, fn, dis) => mk('button', 'cs-row', { type: 'button', onclick: fn, disabled: dis }, mk('span', 'cs-rowl', null, label), sub ? mk('span', 'cs-rowr', null, sub) : null);
+
+    /** Chromecast sender: Google's Cast framework, loaded on first use. Works in Chrome and Edge. */
+    let castReady = null;
+    function loadCastSdk() {
+      if (castReady) return castReady;
+      castReady = new Promise((resolve, reject) => {
+        if (window.cast && cast.framework) return resolve();
+        window.__onGCastApiAvailable = (ok) => (ok ? resolve() : reject(new Error('Chromecast is not available in this browser')));
+        const s = document.createElement('script');
+        s.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+        s.onerror = () => reject(new Error('the Chromecast library could not be loaded (no internet, or the browser blocks it)'));
+        document.head.append(s);
+      });
+      castReady.catch(() => { castReady = null; });
+      return castReady;
+    }
+    async function castNow() {
+      if (castBusy || castActive) return;
+      if (!/Chrome\/|Edg\//.test(navigator.userAgent)) { castErr = true; castState = 'Chromecast needs Chrome or Edge. Use "Open in VLC or another player" instead.'; renderPanel(); return; }
+      const l = links[cur], path = currentStreamPath(), abs = lanAbs(path);
+      if (!abs) { castErr = true; castState = 'Start a source first, then cast it.'; renderPanel(); return; }
+      castBusy = true; castErr = false; castState = 'Choose your Chromecast…'; renderPanel();
+      try {
+        await loadCastSdk();
+        const ctx = cast.framework.CastContext.getInstance();
+        ctx.setOptions({ receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID, autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED });
+        if (!castListening) {
+          castListening = true;
+          ctx.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (e) => {
+            if (e.sessionState === cast.framework.SessionState.SESSION_ENDED) { castActive = false; castName = ''; castErr = false; castState = 'The Chromecast disconnected.'; if (panelKind === 'src') renderPanel(); }
+          });
+        }
+        let session = ctx.getCurrentSession();
+        if (!session) { await ctx.requestSession(); session = ctx.getCurrentSession(); }
+        if (!session) throw new Error('no Chromecast was chosen');
+        const mi = new chrome.cast.media.MediaInfo(abs, castType(l, path));
+        mi.streamType = chrome.cast.media.StreamType.BUFFERED;
+        const md = new chrome.cast.media.GenericMediaMetadata(); md.title = o.title || 'REFA3Y'; mi.metadata = md;
+        const poster = lanAbs(o.poster); if (poster) md.images = [new chrome.cast.Image(poster)];
+        const req = new chrome.cast.media.LoadRequest(mi); req.autoplay = true; req.currentTime = video.currentTime || 0;
+        castState = 'Starting on the Chromecast…'; renderPanel();
+        await session.loadMedia(req);
+        const dev = session.getCastDevice ? session.getCastDevice() : null;
+        castActive = true; castName = (dev && dev.friendlyName) || 'Chromecast';
+        castState = 'Playing on ' + castName + '. This screen is paused.';
+        try { video.pause(); } catch { }
+      } catch (e) {
+        castErr = true;
+        castState = e && e.code === 'cancel' ? 'Cast cancelled.' : 'Cast failed: ' + ((e && (e.description || e.message)) || 'unknown error') + '. Check that the Chromecast is on the same Wi-Fi as this PC.';
+      } finally { castBusy = false; if (panelKind === 'src') renderPanel(); }
+    }
+    async function stopCast() {
+      try { const s = cast.framework.CastContext.getInstance().getCurrentSession(); if (s) await s.endSession(true); } catch { }
+      castActive = false; castName = ''; castErr = false; castState = 'Stopped casting. Press play here to continue.';
+      if (panelKind === 'src') renderPanel();
+    }
+    /** Playlist file for VLC, mpv, PotPlayer and similar: opens the stream in the player you already use. */
+    function openM3u() {
+      const abs = lanAbs(currentStreamPath());
+      if (!abs) return say('Start a source first');
+      const title = (o.title || 'REFA3Y').replace(/[\r\n]+/g, ' ');
+      const name = title.replace(/[^\w .-]+/g, '').trim().slice(0, 60) || 'stream';
+      const blob = new Blob(['#EXTM3U\n#EXTINF:-1,' + title + '\n' + abs + '\n'], { type: 'audio/x-mpegurl' });
+      const a = mk('a', null, { href: URL.createObjectURL(blob), download: name + '.m3u' });
+      document.body.append(a); a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch { } a.remove(); }, 4000);
+      say('Playlist saved. Open it in VLC, mpv or PotPlayer.');
+    }
+    function copyLink() {
+      const abs = lanAbs(currentStreamPath());
+      if (!abs) return say('Start a source first');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(abs).then(() => say('Stream link copied'), () => say('Could not copy. Link: ' + abs));
+      else say('Copy this link: ' + abs);
+    }
+    /** Android: hand the stream to VLC for Android (opens only when VLC is installed). */
+    function androidIntent(abs) {
+      const m = abs.match(/^(https?):\/\/(.+)$/i);
+      return m ? 'intent://' + m[2] + '#Intent;scheme=' + m[1].toLowerCase() + ';action=android.intent.action.VIEW;type=video/*;package=org.videolan.vlc;end' : '';
+    }
+    function playBlock(box) {
+      box.append(head('Play elsewhere'));
+      if (pinOn) { box.append(mk('div', 'cs-note err', null, 'Cast and external-player links are off while the PC has a PIN lock, because the link would have to carry the PIN. Remove the PIN in Settings on the PC to use them.')); return; }
+      if (!lanBase) { box.append(mk('div', 'cs-note', null, 'Looking up the PC address…')); return; }
+      const path = currentStreamPath(), abs = lanAbs(path);
+      if (!abs) { box.append(mk('div', 'cs-note', null, 'Start a source first, then you can send it to another screen.')); return; }
+      const castWarn = !curTc && /\.mkv(\W|$)/i.test(path) ? 'This file is MKV, which a Chromecast does not play. Turn on Compatibility mode (Settings) first, then cast.' : '';
+      box.append(act(castActive ? 'Stop casting' : 'Cast to Chromecast', castBusy ? 'Connecting…' : (castActive ? castName : ''), castActive ? stopCast : castNow, castBusy));
+      if (castState) box.append(mk('div', 'cs-note' + (castErr ? ' err' : ''), null, castState));
+      if (castWarn) box.append(mk('div', 'cs-note err', null, castWarn));
+      box.append(act('Open in VLC or another player', 'downloads .m3u', openM3u));
+      box.append(act('Copy stream link', '', copyLink));
+      const intent = androidIntent(abs);
+      if (intent && /Android/i.test(navigator.userAgent)) box.append(mk('a', 'cs-row', { href: intent }, mk('span', 'cs-rowl', null, 'Open in VLC for Android')));
+      box.append(mk('div', 'cs-note', null, 'These links work for any device on the same network as this PC, while the PC app is running.'));
+    }
+    function srcPanel() {
+      const box = mk('div', 'cs-pbox cs-srcbox');
+      box.append(head('Sources for this title'));
+      if (links.length) links.forEach((l, i) => box.append(row(l.quality || l.name || ('Source ' + (i + 1)), i === cur, () => { triedSources.clear(); loadLink(i, { keepTime: true }); renderPanel(); }, l.name && l.quality ? l.name : '')));
+      else box.append(mk('div', 'cs-note', null, 'No playable links yet.'));
+      healthBlock(box);
+      playBlock(box);
+      return box;
+    }
+
     /** Highest quality for this device. Applies at once to an adaptive (HLS) stream; for a plain file, to the next video opened. */
     function setMaxQuality(v) {
       store.set('cs.maxq', v);
@@ -988,7 +1170,7 @@
       /** Text under the spinner (e.g. which server is being asked); empty text hides it. */
       status(msg) { statusEl.textContent = msg || ''; statusEl.classList.toggle('on', !!msg); if (msg) { clearTimeout(spinTimer); spinner.classList.add('on'); } },
       destroy() {
-        destroyed = true; clearTimeout(loadWatch); clearTimeout(idleTimer); clearTimeout(clickTimer); clearInterval(endedTimer); clearTimeout(spinTimer); clearTimeout(osdTimer);
+        destroyed = true; clearTimeout(loadWatch); clearTimeout(idleTimer); clearTimeout(clickTimer); clearInterval(endedTimer); clearTimeout(spinTimer); clearTimeout(osdTimer); clearInterval(healthTimer);
         if (raf) cancelAnimationFrame(raf);
         cleanups.forEach((f) => { try { f(); } catch { } });
         destroyHls(); releaseWake();

@@ -361,6 +361,11 @@ fun Application.module() {
             } catch (t: Throwable) { slog.warn("transcode segment $n: ${Utils.friendly(t)}"); call.fail(Utils.friendly(t), HttpStatusCode.BadGateway) }
         }
 
+        // ------------- scraper health (player Sources menu) -------------
+        get("/api/health") {
+            call.respondJson(okJson { put("sources", ExtensionManager.health()) })
+        }
+
         // ------------- extensions admin -------------
         get("/api/extensions") {
             val names = Db.repos().associate { it.id to it.name }
