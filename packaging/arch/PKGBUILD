@@ -1,8 +1,8 @@
 # REFA3Y Arch Linux package. Build from the folder that holds stage/linux (output of gradlew installDist):
-#   cd packaging/arch && makepkg -f        -> refa3y-1.4.6-1-x86_64.pkg.tar.zst
-# Install: sudo pacman -U refa3y-1.4.6-1-x86_64.pkg.tar.zst
+#   cd packaging/arch && makepkg -f        -> refa3y-1.4.7-1-x86_64.pkg.tar.zst
+# Install: sudo pacman -U refa3y-1.4.7-1-x86_64.pkg.tar.zst
 pkgname=refa3y
-pkgver=1.4.6
+pkgver=1.4.7
 pkgrel=1
 pkgdesc="REFA3Y: a streaming server for CloudStream extensions, Jellyfin and browsers on your home network"
 arch=('x86_64')
