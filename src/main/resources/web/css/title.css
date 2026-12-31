@@ -24,6 +24,10 @@
 .t-srcwrap{margin:26px 0 6px;animation:riseIn .6s .08s var(--ease) both}
 .t-label{font:700 .74rem system-ui;letter-spacing:.14em;color:#9a9aa6;margin-bottom:10px}
 .t-srcs{display:flex;flex-wrap:wrap;gap:10px}
+.t-srcgroup{margin:0 0 16px}
+.t-srccat{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}
+.t-srccat b{font-size:.92rem;color:#e8e8ec}
+.t-srccat small{color:#8d8d99;font-size:.78rem}
 .t-src{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#e8e8ec;border-radius:12px;padding:10px 16px;font:inherit;font-size:.9rem;cursor:pointer;transition:all .22s var(--ease);}
 .t-src small{color:#8d8d99;font-size:.76rem}
 .t-src:hover{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.1);transform:translateY(-2px)}

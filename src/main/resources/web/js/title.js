@@ -16,6 +16,14 @@ const EMBEDS = [
   { id: 'vidlink', name: 'VidLink Pro', sub: 'HD', need: 'tmdb', url: (c) => c.tv ? `https://vidlink.pro/tv/${c.tmdb}/${c.season}/${c.episode}` : `https://vidlink.pro/movie/${c.tmdb}` }
 ];
 const AUTO = { id: 'auto', name: 'Auto', sub: 'Fastest', need: 'imdb', url: (c) => EMBEDS[0].url(c) };   // asks the best servers at once, the first stream that works wins
+const SRC_CATS = [
+  { id: 'lib', label: 'My Library', sub: 'Your files' },
+  { id: 'direct', label: '⚡ Fast Direct', sub: 'Native HLS Players' },
+  { id: 'embed', label: '🌐 Third-Party Web Mirrors', sub: 'Backup Web Embeds' },
+  { id: 'ext', label: 'Extension Sources', sub: 'CloudStream extensions' },
+  { id: 'addon', label: 'Stremio Addons', sub: 'Addon streams' }
+];
+const srcCat = (s) => s.cat || (s.kind === 'lib' ? 'lib' : s.kind === 'ext' ? 'ext' : s.kind === 'addon' ? 'addon' : (s.id === 'embed:auto' || s.id === 'embed:buzz') ? 'direct' : 'embed');
 const NICE_EXT = { UHDmoviesProvider: 'UHD Movies', FourKHDHub: '4KHDHub', Akwam: 'Akwam', archive: 'Internet Archive', demo: 'Demo' };
 const niceExt = (e) => NICE_EXT[e.internalName] || String(e.name || e.internalName).replace(/Provider$/i, '').replace(/([a-z])([A-Z])/g, '$1 $2').trim();
 const squash = (s) => Group.normalize(s).replace(/ /g, '');
@@ -266,13 +274,17 @@ pages.title = async function (p, token) {
   // ---- servers
   function paintSources() {
     if (!live()) return;
-    const rank = { lib: -1, embed: 0, ext: 1, addon: 2 };
-    const list = [...T.sources].sort((a, b) => rank[a.kind] - rank[b.kind]);
-    const chips = list.map(s => h('button', { class: 't-src' + (s.id === T.sel ? ' on' : '') + (s.dead ? ' dim' : ''), type: 'button', title: s.hint || '', onclick: () => { T.sel = s.id; T.userSel = true; LS.set('srcpref', s.id); paintSources(); } },
-      h('i', { class: 'dot k-' + s.kind }), h('b', null, s.label), h('small', null, '(' + s.sub + ')')));
-    if (T.searching) chips.push(h('span', { class: 't-src busy' }, h('span', { class: 'spinner' }), 'Finding servers…'));
-    if (!chips.length) chips.push(h('span', { class: 't-nosrc' }, 'No server has this title yet. Turn on more extensions, or add a source in Extensions.'));
-    srcBox.replaceChildren(h('div', { class: 't-label' }, 'SERVER SOURCE:'), h('div', { class: 't-srcs' }, chips));
+    const catRank = (s) => SRC_CATS.findIndex(c => c.id === srcCat(s));
+    const list = [...T.sources].sort((a, b) => catRank(a) - catRank(b));
+    const chip = (s) => h('button', { class: 't-src' + (s.id === T.sel ? ' on' : '') + (s.dead ? ' dim' : ''), type: 'button', title: s.hint || '', onclick: () => { T.sel = s.id; T.userSel = true; LS.set('srcpref', s.id); paintSources(); } },
+      h('i', { class: 'dot k-' + s.kind }), h('b', null, s.label), h('small', null, '(' + s.sub + ')'));
+    const sections = SRC_CATS.map(cat => ({ cat, items: list.filter(s => srcCat(s) === cat.id) })).filter(g => g.items.length)
+      .map(g => h('div', { class: 't-srcgroup' },
+        h('div', { class: 't-srccat' }, h('b', null, g.cat.label), h('small', null, g.cat.sub)),
+        h('div', { class: 't-srcs' }, g.items.map(chip))));
+    if (T.searching) sections.push(h('div', { class: 't-srcs' }, h('span', { class: 't-src busy' }, h('span', { class: 'spinner' }), 'Finding servers…')));
+    if (!sections.length) sections.push(h('span', { class: 't-nosrc' }, 'No server has this title yet. Turn on more extensions, or add a source in Extensions.'));
+    srcBox.replaceChildren(h('div', { class: 't-label' }, 'SERVER SOURCE:'), ...sections);
   }
   function addSource(s) {
     const have = T.sources.find(x => x.id === s.id);
@@ -414,25 +426,25 @@ pages.title = async function (p, token) {
   // ---- 3) servers: the extension the card came from first, then embeds + addons, then search every other extension
   const exts = await enabledExtensions().catch(() => []);
   const extName = new Map(exts.map(e => [e.internalName, e]));
-  const addExtSource = (e, members) => addSource({ id: 'ext:' + e.internalName, kind: 'ext', ext: e.internalName, label: niceExt(e), sub: e.language === 'ar' ? 'Arabic' : 'Direct', members });
+  const addExtSource = (e, members) => addSource({ id: 'ext:' + e.internalName, kind: 'ext', cat: 'ext', ext: e.internalName, label: niceExt(e), sub: e.language === 'ar' ? 'Arabic' : 'Direct', members });
   if (g) {
     const by = new Map();
     for (const m of g.members) (by.get(m.ext) || by.set(m.ext, []).get(m.ext)).push({ url: m.url, season: m.season == null ? null : m.season, name: m.name, poster: m.poster || '' });
     for (const [x, ms] of by) { const e = extName.get(x); if (e) addExtSource(e, ms); }
   }
   if (T.imdb) {
-    addSource({ id: 'embed:auto', kind: 'embed', label: 'Auto', sub: 'Fastest', hint: 'Asks the best servers at the same time and plays the first stream that works. Usually the quickest way to start.' });
-    for (const em of EMBEDS) if (T[em.need]) addSource({ id: 'embed:' + em.id, kind: 'embed', label: em.name, sub: em.sub, hint: 'Finds the real stream and plays it in REFA3Y\u2019s own player, without ads.' });
+    addSource({ id: 'embed:auto', kind: 'embed', cat: 'direct', label: 'Auto', sub: 'Fastest', hint: 'Asks the best servers at the same time and plays the first stream that works. Usually the quickest way to start.' });
+    for (const em of EMBEDS) if (T[em.need]) addSource({ id: 'embed:' + em.id, kind: 'embed', cat: em.id === 'buzz' ? 'direct' : 'embed', label: em.name, sub: em.sub, hint: 'Finds the real stream and plays it in REFA3Y\u2019s own player, without ads.' });
     try {
       const ad = (await api('/api/addons')).addons.filter(a => a.enabled);
-      for (const a of ad) addSource({ id: 'addon:' + a.id, kind: 'addon', addon: a.id, label: a.name.replace(/\s*Streams$/i, ''), sub: 'Stremio', hint: 'Stremio addon. Needs a debrid link to give playable streams.' });
+      for (const a of ad) addSource({ id: 'addon:' + a.id, kind: 'addon', cat: 'addon', addon: a.id, label: a.name.replace(/\s*Streams$/i, ''), sub: 'Stremio', hint: 'Stremio addon. Needs a debrid link to give playable streams.' });
     } catch { }
   }
   // your own files for this title (My Library) come first
   try {
     const L = await api('/api/library');
     const mine = (L.items || []).find(x => (T.imdb && x.imdb === T.imdb) || (!x.imdb && squash(x.title) === squash(T.title) && (x.type === 'series') === !!T.tv));
-    if (mine) addSource({ id: 'lib', kind: 'lib', label: 'My Library', sub: 'Your files', hint: 'Your own file on the PC that runs REFA3Y.', files: mine.files.map(f => ({ id: f.id, season: f.season || 1, episode: f.episode || 0, size: f.size })) });
+    if (mine) addSource({ id: 'lib', kind: 'lib', cat: 'lib', label: 'My Library', sub: 'Your files', hint: 'Your own file on the PC that runs REFA3Y.', files: mine.files.map(f => ({ id: f.id, season: f.season || 1, episode: f.episode || 0, size: f.size })) });
   } catch { }
   paintSources();
   // addons that cannot give a playable stream (torrent-only, no debrid) are greyed out instead of failing when clicked
@@ -475,7 +487,7 @@ pages.embed = function (_p, token) {
   const tc = st.tctx || null;
   const goBack = () => { if (NAV > 0) history.back(); else location.hash = (tc && tc.back) || '#/home'; };
   const sel = tc && tc.srcs && tc.srcs.length > 1 ? h('select', { class: 't-sel', 'aria-label': 'Server', onchange: (e) => TF.switchServer(tc, e.target.value) },
-    tc.srcs.map(s => h('option', { value: s.id, selected: s.id === tc.srcId }, s.label + ' (' + s.sub + ')'))) : null;
+    SRC_CATS.map(cat => { const items = tc.srcs.filter(s => srcCat(s) === cat.id); return items.length ? h('optgroup', { label: cat.label }, items.map(s => h('option', { value: s.id, selected: s.id === tc.srcId }, s.label + ' (' + s.sub + ')'))) : null; }).filter(Boolean)) : null;
   const frame = h('iframe', { class: 't-frame', src: st.url, allow: 'autoplay; fullscreen; encrypted-media; picture-in-picture', allowfullscreen: 'true', referrerpolicy: 'origin', title: st.title });
   setView(h('div', { class: 't-embed' },
     h('div', { class: 't-etop' }, h('button', { class: 't-back', type: 'button', onclick: goBack }, '‹ Back'), h('div', { class: 't-etitle', dir: 'auto' }, st.title), h('span', { class: 'grow' }), sel,

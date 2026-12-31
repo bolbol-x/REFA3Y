@@ -426,6 +426,311 @@ const emptyNoExtensions = () => h('div', { class: 'empty' },
 let renderToken = 0;
 const pages = {};
 
+pages.apps = function () {
+  const apps = [
+    { name: 'REFA3Y-Movies & Tv-Shows', sub: 'Movies and TV shows', href: '#/home', icon: 'R' },
+    { name: 'Refa3y-tube', sub: 'Your channels', href: '#/tube', icon: '▶' }
+  ];
+  setView(h('div', { class: 'apps-home' },
+    h('div', { class: 'apps-head' }, h('div', { class: 'apps-logo' }, 'REFA3Y'), h('p', null, 'Choose an app')),
+    h('div', { class: 'apps-grid' }, apps.map(a => h(a.href ? 'a' : 'button',
+      a.href ? { class: 'app-tile', href: a.href } : { class: 'app-tile', type: 'button', 'aria-label': a.name },
+      h('span', { class: 'app-icon' }, a.icon),
+      h('b', null, a.name),
+      h('small', null, a.sub))))));
+};
+
+pages.tubeOldEmbed = async function (_p, token) {
+  const msg = h('div', { class: 'tube-msg' });
+  const chips = h('div', { class: 'tube-chips' });
+  const note = h('div', { class: 'tube-note' });
+  const grid = h('div', { class: 'tube-grid' }, h('div', { class: 'tube-empty' }, 'Loading your channels…'));
+  const overlay = h('div', { class: 'tube-overlay', hidden: '' });
+  const input = h('input', { class: 'tube-input', placeholder: 'Paste a channel link, @handle, channel ID, or video link…' });
+  const addBtn = h('button', { class: 'tube-add', type: 'button' }, '＋ Add channel');
+  const refreshBtn = h('button', { class: 'top-btn', type: 'button' }, '↻ Refresh');
+  const wrap = h('div', { class: 'tube' },
+    h('div', { class: 'tube-head' },
+      h('a', { class: 'top-btn', href: '#/apps' }, '⌂ Back to Home'),
+      h('div', { class: 'tube-logo' }, h('span', { class: 'tube-play' }, '▶'), ' Refa3y-tube'),
+      refreshBtn),
+    h('div', { class: 'tube-form' }, input, addBtn),
+    msg, chips, note, grid, overlay);
+  setView(wrap);
+
+  function play(v) {
+    const frame = document.createElement('iframe');
+    frame.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?autoplay=1&rel=0';
+    frame.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+    frame.allowFullscreen = true;
+    frame.className = 'tube-frame';
+    const close = h('button', { class: 'top-btn', type: 'button', onclick: () => { overlay.replaceChildren(); overlay.hidden = true; } }, '✕ Close');
+    overlay.replaceChildren(
+      h('div', { class: 'tube-player' }, frame,
+        h('div', { class: 'tube-pbar' },
+          h('b', { dir: 'auto' }, v.title),
+          h('a', { class: 'top-btn', href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(v.id), target: '_blank', rel: 'noopener' }, 'Open on YouTube'),
+          close)));
+    overlay.hidden = false;
+  }
+
+  async function load(refresh) {
+    try {
+      const data = await api('/api/tube/feed' + (refresh ? '?refresh=1' : ''));
+      if (token !== renderToken) return;
+      chips.replaceChildren(...(data.channels || []).map(c =>
+        h('span', { class: 'tube-chip' }, c.name,
+          h('button', { type: 'button', title: 'Remove ' + c.name, 'aria-label': 'Remove ' + c.name, onclick: async () => {
+            await api('/api/tube/channels/remove', { method: 'POST', body: JSON.stringify({ id: c.id }) });
+            toast('Removed ' + c.name); load(false);
+          } }, '✕'))));
+      const bits = [];
+      if (data.cachedAt) bits.push('Cached ' + ago(data.cachedAt) + ' · updates every ' + (data.cacheTtlMinutes || 30) + ' min, Refresh forces it');
+      (data.errors || []).forEach(e => bits.push('⚠ ' + e.channel + ': ' + e.error));
+      note.textContent = bits.join('  ·  ');
+      if (!data.channels || !data.channels.length) {
+        grid.replaceChildren(h('div', { class: 'tube-empty' },
+          h('h2', null, 'No channels yet'),
+          h('p', null, 'Add your first channel above — paste its link or @handle and its newest videos will show up here.')));
+        return;
+      }
+      if (!data.videos || !data.videos.length) {
+        grid.replaceChildren(h('div', { class: 'tube-empty' }, 'No videos loaded yet — try Refresh.'));
+        return;
+      }
+      grid.replaceChildren(...data.videos.map(v =>
+        h('button', { class: 'tube-card', type: 'button', onclick: () => play(v) },
+          h('span', { class: 'tube-thumb' }, h('img', { src: v.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }), h('span', { class: 'tube-playbadge' }, '▶')),
+          h('b', { dir: 'auto' }, v.title),
+          h('small', null, v.channel + ' · ' + ago(Date.parse(v.published))))));
+    } catch (e) {
+      if (token !== renderToken) return;
+      grid.replaceChildren(h('div', { class: 'tube-empty' }, e.message));
+    }
+  }
+
+  async function add() {
+    const value = input.value.trim();
+    if (!value) { msg.textContent = 'Paste a channel link or @handle first.'; return; }
+    addBtn.disabled = true; msg.textContent = 'Finding channel…';
+    try {
+      const r = await api('/api/tube/channels/add', { method: 'POST', body: JSON.stringify({ input: value }) });
+      input.value = ''; msg.textContent = '';
+      toast('Added ' + (r.channel && r.channel.name || 'channel'));
+      load(false);
+    } catch (e) { msg.textContent = e.message; }
+    addBtn.disabled = false;
+  }
+  addBtn.addEventListener('click', add);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+  refreshBtn.addEventListener('click', () => { note.textContent = 'Refreshing…'; load(true); });
+  load(false);
+};
+
+pages.tube = async function (_p, token) {
+  let channels = [], downloaded = new Set(), selected = 'all', tab = 'videos', playlist = null, nextPage = null, loadingMore = false;
+  const sideList = h('div', { class: 'tube-sidelist' });
+  const msg = h('div', { class: 'tube-msg' });
+  const note = h('div', { class: 'tube-note' });
+  const grid = h('div', { class: 'tube-grid' });
+  const tabsBox = h('div', { class: 'tube-tabs' });
+  const titleEl = h('h1', { class: 'tube-title' }, 'All channels');
+  const moreBtn = h('button', { class: 'tube-more', type: 'button', hidden: '' }, 'Load more');
+  const overlay = h('div', { class: 'tube-overlay', hidden: '' });
+  const input = h('input', { class: 'tube-input', placeholder: 'Channel link, @handle, ID, or video link…' });
+  const addBtn = h('button', { class: 'tube-add', type: 'button' }, '＋ Add channel');
+  const refreshBtn = h('button', { class: 'top-btn', type: 'button' }, '↻ Refresh');
+  const side = h('aside', { class: 'tube-side' },
+    h('a', { class: 'top-btn', href: '#/apps' }, '⌂ Back to Home'),
+    h('div', { class: 'tube-logo' }, h('span', { class: 'tube-play' }, '▶'), ' Refa3y-tube'),
+    sideList,
+    h('div', { class: 'tube-sideform' }, input, addBtn, msg));
+  const main = h('div', { class: 'tube-main' },
+    h('div', { class: 'tube-head' }, titleEl, refreshBtn),
+    tabsBox, note, grid, moreBtn);
+  setView(h('div', { class: 'tube tube2' }, side, main, overlay));
+
+  const fmtDur = (s) => { s = Math.round(s || 0); if (!s) return ''; const m = Math.floor(s / 60), x = s % 60, hh = Math.floor(m / 60); return hh ? hh + ':' + String(m % 60).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
+  const fmtViews = (v) => !v || v < 0 ? '' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M views' : v >= 1e3 ? (v / 1e3).toFixed(1) + 'K views' : v + ' views';
+
+  function paintSide() {
+    const btn = (id, label) => h('button', {
+      class: 'tube-sidebtn' + (selected === id && !playlist ? ' on' : ''), type: 'button',
+      onclick: () => { selected = id; playlist = null; tab = 'videos'; load(false); }
+    }, label);
+    sideList.replaceChildren(
+      btn('all', '▦ All channels'),
+      ...channels.map(c => h('div', { class: 'tube-siderow' }, btn(c.id, c.name),
+        h('button', { class: 'tube-sidex', type: 'button', title: 'Remove ' + c.name, 'aria-label': 'Remove ' + c.name, onclick: async () => {
+          await api('/api/tube/channels/remove', { method: 'POST', body: JSON.stringify({ id: c.id }) });
+          if (selected === c.id) selected = 'all';
+          toast('Removed ' + c.name); load(false);
+        } }, '✕'))));
+  }
+
+  function paintTabs() {
+    if (selected === 'all' || playlist) { tabsBox.replaceChildren(); return; }
+    tabsBox.replaceChildren(...[['videos', 'Videos'], ['shorts', 'Shorts'], ['playlists', 'Playlists'], ['live', 'Live']].map(([id, label]) =>
+      h('button', { class: 'tube-tab' + (tab === id ? ' on' : ''), type: 'button', onclick: () => { tab = id; load(false); } }, label)));
+  }
+
+  async function download(v, btnEl) {
+    btnEl.disabled = true; btnEl.textContent = '⬇ Queued…';
+    try {
+      await api('/api/tube/download', { method: 'POST', body: JSON.stringify({ id: v.id, title: v.title }) });
+      const poll = async () => {
+        const s = await api('/api/tube/download/status?id=' + encodeURIComponent(v.id));
+        if (s.state === 'done') {
+          downloaded.add(v.id);
+          btnEl.disabled = false; btnEl.textContent = '⬇ Save file';
+          btnEl.onclick = () => { location.href = '/api/tube/download/file?download=1&id=' + encodeURIComponent(v.id); };
+          toast('Downloaded & cached: ' + v.title, 'ok'); return;
+        }
+        if (s.state === 'error') { btnEl.disabled = false; btnEl.textContent = '⬇ Retry download'; toast(s.error || 'Download failed', 'err'); return; }
+        btnEl.textContent = '⬇ ' + (s.state === 'queued' ? 'Queued…' : 'Downloading' + (s.percent != null ? ' ' + s.percent + '%' : (s.size ? ' ' + Math.round(s.size / 1048576) + ' MB' : '…')));
+        setTimeout(poll, 3000);
+      };
+      poll();
+    } catch (e) { btnEl.disabled = false; btnEl.textContent = '⬇ Download'; toast(e.message, 'err'); }
+  }
+
+  let player = null;
+  function closePlayer() {
+    if (player) { try { player.destroy(); } catch { } player = null; }
+    overlay.replaceChildren(); overlay.hidden = true;
+  }
+  async function play(v) {
+    overlay.hidden = false;
+    overlay.replaceChildren(h('div', { class: 'tube-empty' }, 'Finding stream…'));
+    try {
+      const s = await api('/api/tube/stream?id=' + encodeURIComponent(v.id));
+      if (!window.CSPlayer) throw new Error('REFA3Y player failed to load');
+      closePlayer(); overlay.hidden = false;
+      player = CSPlayer.create({
+        title: s.title || v.title, poster: v.thumb || '',
+        onBack: closePlayer, getJson: (path) => api(path), getText: apiText, getPin: () => PIN,
+        onError: (m, d) => reportError('player', m, d)
+      });
+      const dlBtn = h('button', { class: 'top-btn', type: 'button' }, downloaded.has(v.id) ? '⬇ Save file' : '⬇ Download');
+      dlBtn.onclick = () => downloaded.has(v.id)
+        ? (location.href = '/api/tube/download/file?download=1&id=' + encodeURIComponent(v.id))
+        : download(v, dlBtn);
+      overlay.replaceChildren(h('div', { class: 'tube-player' },
+        h('div', { class: 'player-wrap' }, player.el),
+        h('div', { class: 'tube-pbar' }, h('b', { dir: 'auto' }, s.title || v.title), dlBtn,
+          h('button', { class: 'top-btn', type: 'button', onclick: closePlayer }, '✕ Close'))));
+      player.setSources(s.links, s.subtitles || []);
+      player.el.focus({ preventScroll: true });
+    } catch (e) {
+      overlay.replaceChildren(h('div', { class: 'tube-empty' }, e.message,
+        h('div', null, h('button', { class: 'top-btn', type: 'button', onclick: closePlayer }, '✕ Close'))));
+    }
+  }
+  window.__playerLeave = () => closePlayer();
+
+  function card(v) {
+    if (v.kind === 'playlist') {
+      return h('div', { class: 'tube-card2' },
+        h('button', { class: 'tube-thumbbtn', type: 'button', onclick: () => { playlist = v; load(false); } },
+          h('span', { class: 'tube-thumb' }, h('img', { src: v.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
+            h('span', { class: 'tube-playbadge' }, '☰'))),
+        h('b', { dir: 'auto' }, v.title),
+        h('small', null, 'Playlist' + (v.count > 0 ? ' · ' + v.count + ' videos' : '') + (v.channel ? ' · ' + v.channel : '')));
+    }
+    const dlBtn = h('button', { class: 'tube-dl', type: 'button' }, downloaded.has(v.id) ? '⬇ Cached · Save' : '⬇ Download');
+    const prewarm = () => { if (!v._warm) { v._warm = true; bg('/api/tube/stream?id=' + encodeURIComponent(v.id)); } };
+    dlBtn.onclick = () => downloaded.has(v.id)
+      ? (location.href = '/api/tube/download/file?download=1&id=' + encodeURIComponent(v.id))
+      : download(v, dlBtn);
+    const meta = [v.channel, fmtDur(v.duration), fmtViews(v.views),
+      v.publishedAt ? ago(v.publishedAt) : (v.published || ''), v.live ? '🔴 LIVE' : ''].filter(Boolean).join(' · ');
+    return h('div', { class: 'tube-card2' },
+      h('button', { class: 'tube-thumbbtn', type: 'button', onclick: () => play(v), onmouseenter: prewarm, ontouchstart: prewarm },
+        h('span', { class: 'tube-thumb' + (v.kind === 'short' ? ' short' : '') },
+          h('img', { src: v.thumb, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }),
+          h('span', { class: 'tube-playbadge' }, '▶'))),
+      h('b', { dir: 'auto' }, v.title),
+      h('small', null, meta),
+      dlBtn);
+  }
+
+  async function load(refresh, append) {
+    paintSide(); paintTabs();
+    const ch = channels.find(c => c.id === selected);
+    titleEl.textContent = playlist ? '☰ ' + playlist.title : selected === 'all' ? 'All channels' : (ch ? ch.name : 'Channel');
+    if (!append) { grid.replaceChildren(h('div', { class: 'tube-empty' }, 'Loading…')); nextPage = null; moreBtn.hidden = true; }
+    try {
+      let data;
+      if (playlist) data = await api('/api/tube/playlist?id=' + encodeURIComponent(playlist.id) +
+        (append && nextPage ? '&page=' + encodeURIComponent(nextPage) : '') + (refresh ? '&refresh=1' : ''));
+      else if (selected === 'all') data = await api('/api/tube/feed' + (refresh ? '?refresh=1' : ''));
+      else data = await api('/api/tube/catalog?channel=' + encodeURIComponent(selected) + '&tab=' + tab +
+        (append && nextPage ? '&page=' + encodeURIComponent(nextPage) : '') + (refresh ? '&refresh=1' : ''));
+      if (token !== renderToken) return;
+      if (data.channels) channels = data.channels;
+      const items = data.items || data.videos || [];
+      nextPage = data.nextPage || null;
+      moreBtn.hidden = !nextPage;
+      const bits = [];
+      if (playlist) bits.push('Playlist — Back to channel from the sidebar');
+      if (data.cachedAt) bits.push((data.fromCache ? 'Cached ' : 'Updated ') + ago(data.cachedAt));
+      if (data.staleError) bits.push('⚠ ' + data.staleError);
+      (data.errors || []).forEach(e => bits.push('⚠ ' + e.channel + ': ' + e.error));
+      note.textContent = bits.join('  ·  ');
+      paintSide(); paintTabs();
+      if (!channels.length && selected === 'all') {
+        grid.replaceChildren(h('div', { class: 'tube-empty' }, h('h2', null, 'No channels yet'),
+          h('p', null, 'Add your first channel in the sidebar — paste its link or @handle.')));
+        return;
+      }
+      if (!items.length && !append) {
+        grid.replaceChildren(h('div', { class: 'tube-empty' }, 'Nothing here yet — try Refresh or another tab.'));
+        return;
+      }
+      const cards = items.map(card);
+      if (append) grid.append(...cards); else grid.replaceChildren(...cards);
+      if (!append) items.filter((x) => x.kind !== 'playlist' && !downloaded.has(x.id)).slice(0, 3)
+        .forEach((x, i) => setTimeout(() => bg('/api/tube/stream?id=' + encodeURIComponent(x.id)), 1500 + i * 4000));
+    } catch (e) {
+      if (token !== renderToken) return;
+      if (!append) grid.replaceChildren(h('div', { class: 'tube-empty' }, e.message));
+      else toast(e.message, 'err');
+    }
+  }
+
+  moreBtn.addEventListener('click', async () => {
+    if (loadingMore || !nextPage) return;
+    loadingMore = true; moreBtn.disabled = true; moreBtn.textContent = 'Loading…';
+    await load(false, true);
+    loadingMore = false; moreBtn.disabled = false; moreBtn.textContent = 'Load more';
+  });
+  refreshBtn.addEventListener('click', () => load(true));
+  async function add() {
+    const value = input.value.trim();
+    if (!value) { msg.textContent = 'Paste a channel link or @handle first.'; return; }
+    addBtn.disabled = true; msg.textContent = 'Finding channel…';
+    try {
+      const r = await api('/api/tube/channels/add', { method: 'POST', body: JSON.stringify({ input: value }) });
+      input.value = ''; msg.textContent = '';
+      if (r.channels) channels = r.channels;
+      if (r.channel) selected = r.channel.id;
+      playlist = null; tab = 'videos';
+      toast('Added ' + (r.channel && r.channel.name || 'channel'), 'ok');
+      load(false);
+    } catch (e) { msg.textContent = e.message; }
+    addBtn.disabled = false;
+  }
+  addBtn.addEventListener('click', add);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+
+  try {
+    const [chRes, dlRes] = await Promise.all([api('/api/tube/channels'), api('/api/tube/downloads').catch(() => ({ downloads: [] }))]);
+    channels = chRes.channels || [];
+    downloaded = new Set((dlRes.downloads || []).map(d => d.id));
+  } catch (e) { msg.textContent = e.message; }
+  if (token === renderToken) load(false);
+};
+
 pages.home = async function (_p, token) {
   const filter = getFilter();
   const s = STATUS || await loadStatus();
@@ -1027,9 +1332,9 @@ function route() {
   if (window.__playerLeave) { try { window.__playerLeave(); } catch { } window.__playerLeave = null; }
   renderToken++;
   const token = renderToken;
-  const raw = location.hash.replace(/^#\/?/, '') || 'home';
+  const raw = location.hash.replace(/^#\/?/, '') || 'apps';
   const [name, query] = raw.split('?');
-  const page = pages[name] ? name : 'home';
+  const page = pages[name] ? name : 'apps';
   if (page !== 'player') destroyHls();
   const qs0 = new URLSearchParams(query || '');
   const navKey = page === 'browse' ? 'browse-' + (qs0.get('type') === 'tv' ? 'tv' : 'movies') : page === 'collection' ? 'collections' : page === 'libitem' ? 'library' : (page === 'details' || page === 'player' || page === 'find' || page === 'title' || page === 'embed' || page === 'anime' || page === 'arabic' || page === 'recent') ? 'home' : page;

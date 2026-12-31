@@ -483,7 +483,7 @@
                 // quicker start: no separate bandwidth test download, start at a quality that suits a home connection (the player adapts after the first segments)
                 testBandwidth: false, abrEwmaDefaultEstimate: 6000000, abrBandWidthFactor: 0.92, abrBandWidthUpFactor: 0.7,
                 fragLoadingMaxRetry: 5, manifestLoadingMaxRetry: 3, levelLoadingMaxRetry: 4, nudgeMaxRetry: 8, subtitleDisplay: false,
-                fragLoadingTimeOut: tc ? 120000 : 45000, manifestLoadingTimeOut: tc ? 90000 : 30000, startPosition: tc && resumeAt > 1 ? resumeAt : -1
+                fragLoadingTimeOut: tc ? 120000 : 45000, manifestLoadingTimeOut: tc ? 90000 : 30000, startPosition: resumeAt > 1 ? resumeAt : 0
               });
               hls = h; let netRetry = 0, mediaRetry = 0;
               h.on(Hls.Events.ERROR, (_e, data) => {
@@ -847,7 +847,20 @@
     function srvPanel() {
       const box = mk('div', 'cs-pbox');
       box.append(head('Servers'));
-      for (const sv of (o.servers || [])) box.append(row(sv.label, sv.id === o.serverId, () => { closePanel(); if (sv.id !== o.serverId) o.onServer(sv.id); }, sv.sub || ''));
+      const cats = [
+        { id: 'lib', label: 'My Library', sub: 'Your files' },
+        { id: 'direct', label: '⚡ Fast Direct', sub: 'Native HLS Players' },
+        { id: 'embed', label: '🌐 Third-Party Web Mirrors', sub: 'Backup Web Embeds' },
+        { id: 'ext', label: 'Extension Sources', sub: 'CloudStream extensions' },
+        { id: 'addon', label: 'Stremio Addons', sub: 'Addon streams' }
+      ];
+      const catId = (sv) => sv.cat || (sv.kind === 'lib' ? 'lib' : sv.kind === 'ext' ? 'ext' : sv.kind === 'addon' ? 'addon' : (sv.id === 'embed:auto' || sv.id === 'embed:buzz') ? 'direct' : 'embed');
+      for (const cat of cats) {
+        const items = (o.servers || []).filter(sv => catId(sv) === cat.id);
+        if (!items.length) continue;
+        box.append(head(cat.label + ' — ' + cat.sub));
+        for (const sv of items) box.append(row(sv.label, sv.id === o.serverId, () => { closePanel(); if (sv.id !== o.serverId) o.onServer(sv.id); }, sv.sub || ''));
+      }
       box.append(mk('div', 'cs-note', null, 'Every server that has this title. If one does not play, pick another - your place is kept.'));
       return box;
     }

@@ -84,7 +84,7 @@ private suspend fun ApplicationCall.params(): Params {
 
 private fun proxyAll() = Db.getSetting("proxyAll") == "true"
 private fun pinHash() = Db.getSetting("pin")?.takeIf { it.isNotBlank() }
-private val pinExempt = setOf("/api/status", "/api/pin-check", "/api/proxy", "/api/library/file", "/api/cache/file", "/api/sniff/frame")   // <video> tags cannot send the PIN header
+private val pinExempt = setOf("/api/status", "/api/pin-check", "/api/proxy", "/api/library/file", "/api/cache/file", "/api/sniff/frame", "/api/tube/download/file")   // <video> tags cannot send the PIN header
 
 /** True when the request comes from the PC that runs REFA3Y (folder choosing is only allowed there). */
 private fun ApplicationCall.isLocal(): Boolean = runCatching {
@@ -669,6 +669,74 @@ fun Application.module() {
         }
 
         // unknown /api/* (any method)
+        get("/api/tube/channels") { call.respondJson(okJson { Tube.listChannels().forEach { (k, v) -> put(k, v) } }) }
+        post("/api/tube/channels/add") {
+            val input = call.params().str("input").orEmpty()
+            try {
+                val r = withContext(Dispatchers.IO) { Tube.addChannel(input) }
+                call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+            } catch (e: Exception) { call.fail(e.message ?: "Could not add that channel") }
+        }
+        post("/api/tube/channels/remove") {
+            val id = call.params().str("id").orEmpty()
+            val r = withContext(Dispatchers.IO) { Tube.removeChannel(id) }
+            call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+        }
+        get("/api/tube/feed") {
+            val force = call.request.queryParameters["refresh"] == "1"
+            val r = withContext(Dispatchers.IO) { Tube.feedAll(force) }
+            call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+        }
+        get("/api/tube/catalog") {
+            try {
+                val r = withContext(Dispatchers.IO) { TubeV2.catalog(
+                    call.request.queryParameters["channel"].orEmpty(),
+                    call.request.queryParameters["tab"] ?: "videos",
+                    call.request.queryParameters["page"],
+                    call.request.queryParameters["refresh"] == "1") }
+                call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+            } catch (e: Exception) { call.fail(e.message ?: "Could not load channel catalog") }
+        }
+        get("/api/tube/playlist") {
+            try {
+                val r = withContext(Dispatchers.IO) { TubeV2.playlist(
+                    call.request.queryParameters["id"].orEmpty(),
+                    call.request.queryParameters["page"],
+                    call.request.queryParameters["refresh"] == "1") }
+                call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+            } catch (e: Exception) { call.fail(e.message ?: "Could not load playlist") }
+        }
+        get("/api/tube/stream") {
+            try {
+                val r = withContext(Dispatchers.IO) { TubeV2.stream(
+                    call.request.queryParameters["id"].orEmpty(),
+                    call.request.queryParameters["refresh"] == "1") }
+                call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+            } catch (e: Exception) { call.fail(e.message ?: "Could not load stream") }
+        }
+        post("/api/tube/download") {
+            val p = call.params()
+            val r = withContext(Dispatchers.IO) { TubeV2.startDownload(p.str("id").orEmpty(), p.str("title").orEmpty()) }
+            call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+        }
+        get("/api/tube/download/status") {
+            val r = TubeV2.downloadStatus(call.request.queryParameters["id"].orEmpty())
+            call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+        }
+        get("/api/tube/downloads") {
+            val r = TubeV2.downloads()
+            call.respondJson(okJson { r.forEach { (k, v) -> put(k, v) } })
+        }
+        get("/api/tube/download/file") {
+            val got = TubeV2.downloadFileAndName(call.request.queryParameters["id"].orEmpty())
+            if (got == null) call.fail("Not downloaded yet", HttpStatusCode.NotFound)
+            else {
+                // inline + Range for instant playback/seeking; ?download=1 saves the file instead
+                val disp = if (call.request.queryParameters["download"] == "1") "attachment" else "inline"
+                call.response.headers.append(HttpHeaders.ContentDisposition, disp + "; filename=\"" + got.second.replace("\"", "") + "\"")
+                FileServe.serve(call, got.first, FileServe.typeOf(got.first.name))
+            }
+        }
         route("/api/{...}") { handle { call.fail("Unknown endpoint", HttpStatusCode.NotFound) } }
 
         // ------------- web UI -------------
