@@ -4,7 +4,7 @@
 ; STAGE must contain bin\CloudStreamPC.bat and lib\ (the output of gradlew installDist).
 Unicode true
 !ifndef VERSION
-  !define VERSION "1.4.5"
+  !define VERSION "1.4.6"
 !endif
 !ifndef STAGE
   !define STAGE "stage/windows"
